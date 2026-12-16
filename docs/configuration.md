@@ -2,7 +2,7 @@
 
 [返回首页](../README.md) · [示例](../examples/README.md) · [常见问题](faq.md)
 
-从仓库根目录复制 `cp config.json config.local.json` 后编辑本地文件。`python run.py` 优先读取它，`python run.py --config examples/replace.json` 则只读取指定配置。JSON 不允许行内注释。
+在仓库根目录将 `config.json` 复制为 `config.local.json`，编辑副本。`python run.py` 优先读取它，`python run.py --config examples/replace.json` 则只读取指定配置。JSON 请保存为 UTF-8，允许带 BOM，不能写行内注释。Windows 路径可用正斜杠，如 `"D:/车牌/底图"`。
 
 ## 任务
 
@@ -15,6 +15,37 @@
 | `plate_type` | `blue` | `blue`、`nev_small`、`nev_large`、`all` |
 | `seed` | 42 | 随机种子。复现时保留输入、代码、字体和环境 |
 | `format` | `png` | `jpg` 可减小文件，整图会重编码。`jpeg_quality` 默认为 96 |
+
+## 牌型比例与省份
+
+正面生成和照片替换都支持以下字段。要直接体验，可运行 `python run.py --config examples/custom.json`。[完整配置](../examples/custom.json)使用两张合成底图和随附字库。
+
+```json
+{
+  "plate_type": "all",
+  "plate_mix": {"blue": 60, "nev_small": 30, "nev_large": 10},
+  "provinces": "苏浙沪"
+}
+```
+
+- `plate_mix` 使用合计 100 的非负整数百分比，省略的牌型按 0 处理。需要单一牌型时，删除 `plate_mix`，将 `plate_type` 设为具体牌型。使用 `all` 且省略比例时，默认分配为 40%、45%、15%。
+- 配额以**车牌块数**计算，`count` 仍是整图张数。不足一块的部分按余数从大到小分配，相同时依次优先蓝牌、小型新能源、大型新能源。例如 7 张图里有 3 张双牌和 4 张单牌，共 10 块牌，上例就分配 6、3、1 块。
+- `provinces` 是不重复的简称字符串。示例中每地生成 3 或 4 块，省略时使用全部 31 个简称。它只影响生成的号码，不会按原车所在地筛选底图。
+- 替换需要相应颜色的合格底图。只需要绿牌时可用 `"plate_mix": {"nev_small": 75, "nev_large": 25}`。如同时存在未选中的车牌，请在训练前检查是否漏标。
+
+## 增强方式
+
+```json
+{
+  "augment": true,
+  "augment_families": ["blur", "noise"],
+  "augment_count": [1, 1]
+}
+```
+
+这段配置为每块牌选择模糊或噪声中的一种。可选操作有 `blur` 模糊、`exposure` 亮度或对比度变化、`shadow` 局部明暗、`noise` 噪声、`jpeg` 压缩和 `weather` 褪色或轻微污渍。
+
+省略 `augment` 时，正面图默认关闭增强，替换默认开启。仓库模板显式写了 `true`，如需干净的正面图，请设为 `false`。省略操作列表时可选全部六类。`augment_count` 表示每块牌的最少和最多操作数，默认 `[0, 3]`，随机抽取且不重复，最多取可选种类数。替换时只增强牌面，`summary.json` 中的 `augmentation_families` 记录每种操作的次数。
 
 ## 字体
 
@@ -44,7 +75,6 @@
 |---|---|---|
 | `targets` | `single` | 先筛选颜色，再选原始高度最大的合格车牌。`all` 替换所有匹配且互不重叠的合格目标 |
 | `render_mode` | `material` | 擦除旧字并保留材质。`full` 重绘整牌，按场景匹配光照，仍需合格的几何与颜色 |
-| `augment` | `true` | 每块牌随机施加 0–3 种变化，包含模糊、曝光、阴影、噪声、局部 JPEG 和天气。设为 `false` 关闭 |
 | `export_crops` | `true` | 输出 OCR 裁剪。裁剪取自保存后的图像 |
 | `generate_report` | `false` | 生成 `review/index.html`，每个省份和牌型组合抽取一个结果 |
 | `min_plate_height` | 32 | 以编码图像的像素计，两侧高度均须达标 |
@@ -63,4 +93,4 @@
 | `nev_small` | `ABCDEFGHJK` 中一位，随后 1 位字母或数字、4 位数字 |
 | `nev_large` | 5 位数字，末位为 D 或 F |
 
-使用 31 个大陆省级简称。字母位排除 I、O。同批次号码不重复，省份、机关字母、小型新能源的第 3 位分别均衡抽样。程序不查询真实发牌记录。`all` 按牌数分配蓝牌 40%、小型新能源 45%、大型新能源 15%，余数用最大余数法分配。多牌同图时，目标数量与复用上限有可能无法同时满足配额。
+字母位排除 I、O。同批次号码不重复，所选省份、机关字母、小型新能源的第 3 位分别均衡抽样。程序不查询真实发牌记录。多牌同图时，目标数量与复用上限有可能无法同时满足配额。

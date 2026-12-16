@@ -54,4 +54,6 @@ rcg validate --dataset outputs/batch
 rcg report --dataset outputs/batch
 ```
 
-`rcg render` 和 `rcg generate` 的显式参数优先于配置。`--out` 等命令行路径以当前工作目录为基准。指定 `--text` 时只生成一个号码，并从号码推断牌型，也可用 `--plate-type` 显式限定。
+`rcg render` 和 `rcg generate` 的显式参数优先于配置。`--out` 等命令行路径以当前工作目录为基准。指定 `--text` 时只生成一个号码，忽略随机配额和省份筛选，并从号码推断牌型，也可用 `--plate-type` 显式限定。
+
+读取 [custom.json](../examples/custom.json) 可复用牌型比例、省份和增强配置。`api.render` 使用传入的增强设置，`api.plan` 按配置分配号码。如果希望保留干净的字形，可将 `cfg["augment"]` 设为 `False`，命令行对应 `--no-augment`。

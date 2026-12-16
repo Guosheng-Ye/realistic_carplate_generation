@@ -6,7 +6,19 @@
 
 ### 无法安装或导入 OpenCV
 
-当前发行版支持 Python 3.12。Ubuntu 需提供 `python3.12-venv`，缺少 OpenCV 动态库时检查 `libgl1`、`libglib2.0-0`。模型检测需安装 `python -m pip install -e '.[detection]'`。运行 `rcg doctor --models --config examples/replace.json` 可查看依赖和检测会话。
+使用 64 位 Python 3.11 或 3.12。Ubuntu 需提供对应版本的 `venv` 软件包，缺少 OpenCV 动态库时检查 `libgl1`、`libglib2.0-0`。自动检测需安装 `python -m pip install -e '.[detection]'`。Apple 芯片 Mac 使用原生 arm64 Python 和 macOS 14 或更新版本。运行 `rcg doctor --models --config examples/replace.json` 可查看依赖和检测会话。
+
+### Windows 无法执行激活脚本
+
+在 PowerShell 中直接调用虚拟环境的程序即可，无需修改系统执行策略。若已创建 `.venv`，从第二行开始。
+
+```powershell
+py -3.12 -m venv .venv
+$env:PYTHONUTF8 = "1"
+.\.venv\Scripts\python.exe -m pip install -e ".[detection]"
+.\.venv\Scripts\python.exe run.py --config examples/replace.json
+.\.venv\Scripts\rcg.exe export --dataset outputs/replace --format paddle-rec --out outputs/ocr
+```
 
 ### 找不到模型
 
@@ -18,7 +30,7 @@
 
 ### 有合格底图，仍无法生成混合牌型
 
-`all` 使用固定比例。单牌模式生成 10 张图需要 4 个蓝牌目标和 6 个绿牌目标，允许复用。只有蓝牌底图时请选 `blue`。一图多牌还要满足整图与牌数两个约束。
+`all` 默认生成 10 张单牌图时需要 4 个蓝牌目标和 6 个绿牌目标，允许复用。只有蓝牌底图时请选 `blue`，或根据可用底图[调整比例](configuration.md#牌型比例与省份)。一图多牌还要满足整图与牌数两个约束。
 
 ### 输出目录非空
 

@@ -12,18 +12,41 @@ Each comparison shows the source on the left and the replacement on the right. T
 
 ## Run the examples
 
-Use Python 3.12. The examples run on CPU and include a demo font, ONNX models and synthetic inputs.
+Use **Python 3.11 or 3.12**. The examples run on CPU and include a demo font, ONNX models and synthetic inputs. Download and extract the [latest source ZIP](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases/latest) or clone the repository.
 
 ```bash
 git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git
 cd realistic_carplate_generation
+```
+
+In the directory containing `run.py`, follow the steps for your platform. Replace 3.12 with 3.11 if needed.
+
+**Linux x86_64 or macOS 14+ (Apple silicon)**
+
+```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[detection]'
+```
 
+**Windows x64 with PowerShell**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUTF8 = "1"
+python -m pip install -e ".[detection]"
+```
+
+If script activation is restricted, use `.\.venv\Scripts\python.exe` and `.\.venv\Scripts\rcg.exe` directly.
+
+**Generate images**
+
+```bash
 python run.py --config examples/render.json
 python run.py --config examples/replace.json
 python run.py --config examples/replace_multi.json
+python run.py --config examples/custom.json
 ```
 
 | Example | Result | Inspect |
@@ -31,17 +54,24 @@ python run.py --config examples/replace_multi.json
 | `render` | Five front views covering all three plate types | `outputs/render/images/` and `labels.jsonl` |
 | `replace` | Five images and five crops from two synthetic inputs using automatic detection | Open `outputs/replace/review/index.html` and click a comparison to see the full frame |
 | `replace_multi` | Two images and four crops from a two-plate scene with supplied corners | `outputs/replace_multi/annotations.jsonl` |
+| [`custom`](examples/custom.json) | Six blue, three small NEV and one large NEV plates from three regions, with blur or noise | `outputs/custom/review/index.html` |
 
 Use a new, empty output directory for another run. For rendering only, `python -m pip install -e .` is enough. An independently built wheel needs external model assets for detection. Set `RCG_ASSETS_DIR` to the absolute path of the checkout's `assets` directory.
 
 ## Use your images
 
-1. Run `mkdir -p input assets/fonts` and `cp config.json config.local.json` in the project root.
+1. Create `input/` and `assets/fonts/` in the project root. Copy `config.json` to `config.local.json`.
 2. Add JPG, JPEG or PNG files under `input/`. Choose clear, upright plates at least 32 pixels high.
 3. Set `fonts.han` and `fonts.latin` to your licensed fonts. For a trial, both can point to `examples/fonts/RCGDemo.otf`. Paths in the config are relative to that file.
 4. Set `plate_type`, `count`, `output` and `"generate_report": true`. Run `python run.py`. To continue an interrupted replacement job, keep the original inputs and settings and set `"resume": true`.
 
-Use `blue` for blue source plates and `nev_small` or `nev_large` for green ones. `all` allocates 40%, 45% and 15% respectively. For small NEV targets a detected yellow left panel triggers a full redraw. Check colors under glare. `render_mode` accepts `material` or `full`. PNG preserves decoded pixels outside the edited polygons. JPEG recompresses the image.
+Use `blue` for blue source plates and `nev_small` or `nev_large` for green ones. For small NEV targets a detected yellow left panel triggers a full redraw. Check colors under glare. `render_mode` accepts `material` or `full`. PNG preserves decoded pixels outside the edited polygons. JPEG recompresses the image.
+
+### Control the mix and augmentation
+
+- For `"plate_type": "all"`, the default mix is 40% blue, 45% small NEV and 15% large NEV. Set `"plate_mix": {"blue": 60, "nev_small": 30, "nev_large": 10}` to change it. Integer percentages must sum to 100. The mix counts individual plates even when an image contains several.
+- Set `"provinces": "苏浙沪"` to distribute the first character evenly across Jiangsu, Zhejiang and Shanghai. Leave it out to use all 31 prefixes.
+- Use `"augment": true` with `"augment_families": ["blur", "noise"]` and `"augment_count": [1, 1]` to apply one effect per plate. Other effects are `exposure`, `shadow`, `jpeg` and `weather`. The default range is zero to three distinct effects. Augmentation defaults to off for front views and on for replacement.
 
 ### Supply your own corners
 

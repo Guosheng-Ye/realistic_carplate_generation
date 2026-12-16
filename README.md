@@ -12,15 +12,33 @@
 
 ## 快速开始
 
-准备 **Python 3.12** 即可。程序使用 CPU，源码包含演示字体、合成底图和检测模型。也可从 [Releases](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases) 下载源码 ZIP，解压后进入仓库根目录，从创建虚拟环境开始。
+使用 **Python 3.11 或 3.12**，无需 GPU。源码包含演示字体、合成底图和检测模型。可从 [Releases](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases/latest) 下载 **Source code (zip)** 并解压，或用 Git 获取源码。
 
 ```bash
 git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git
 cd realistic_carplate_generation
+```
+
+进入包含 `run.py` 的目录，选择对应系统的安装命令。下文以 Python 3.12 为例。
+
+**Linux x86_64 或 macOS 14 及以上（Apple 芯片）**
+
+```bash
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[detection]'
 ```
+
+**Windows x64（PowerShell）**
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+$env:PYTHONUTF8 = "1"
+python -m pip install -e ".[detection]"
+```
+
+使用 3.11 时，将上面的版本号换成 3.11。仅生成正面图可以改用 `python -m pip install -e .`。遇到脚本限制或安装问题时查看[常见问题](docs/faq.md)。
 
 ### 生成 5 张正面车牌
 
@@ -28,7 +46,7 @@ python -m pip install -e '.[detection]'
 python run.py --config examples/render.json
 ```
 
-打开 `outputs/render/images/`，可看到 2 张蓝牌、2 张小型新能源、1 张大型新能源。号码保存在 `outputs/render/labels.jsonl`。只用正面生成时可把安装命令简化为 `python -m pip install -e .`。
+打开 `outputs/render/images/`，可看到 2 张蓝牌、2 张小型新能源、1 张大型新能源。号码保存在 `outputs/render/labels.jsonl`。
 
 ### 自动检测并替换
 
@@ -44,11 +62,21 @@ python run.py --config examples/replace.json
 python run.py --config examples/replace_multi.json
 ```
 
-示例使用[已知四角](examples/two-plates.jsonl)，输出 2 张整图、4 张 OCR 裁剪。读取 `outputs/replace_multi/annotations.jsonl` 中的 `plates` 数组。上述三个示例使用独立目录，再次运行前请修改各自的 `output`，避免覆盖已有结果。
+示例使用[已知四角](examples/two-plates.jsonl)，输出 2 张整图、4 张 OCR 裁剪。读取 `outputs/replace_multi/annotations.jsonl` 中的 `plates` 数组。
+
+### 按地区和牌型生成
+
+```bash
+python run.py --config examples/custom.json
+```
+
+[此配置](examples/custom.json)只生成苏、浙、沪三地的号码。10 张图中有 6 张蓝牌、3 张小型新能源和 1 张大型新能源，每块牌随机添加模糊或噪声。打开 `outputs/custom/review/index.html` 查看对比。[修改比例与增强方式](docs/configuration.md#牌型比例与省份)
+
+四个示例使用独立的输出目录。重复运行时可另选目录，例如 `rcg generate --config examples/custom.json --out outputs/custom2`。
 
 ## 换成自己的照片
 
-1. 在仓库根目录执行 `mkdir -p input assets/fonts` 和 `cp config.json config.local.json`。
+1. 在仓库根目录新建 `input/` 和 `assets/fonts/`，将 `config.json` 复制为 `config.local.json`。
 2. 把 JPG、JPEG 或 PNG 照片放入 `input/`。子目录会一并读取，建议先放几张清晰、完整的单牌照片。
 3. 修改 `config.local.json`。先把 `count` 改为 5，按下表选 `plate_type`。建议设 `"generate_report": true` 方便审图。
 4. 设置 `fonts.han` 与 `fonts.latin`。试跑时两个字段都可填 `"examples/fonts/RCGDemo.otf"`。需要主页的字形时，请自行准备有权使用的专用字体，见[字体说明](docs/configuration.md#字体)。
@@ -59,7 +87,7 @@ python run.py --config examples/replace_multi.json
 | 蓝牌 | `blue` | 蓝底白字，7 位 |
 | 绿牌 | `nev_small` | 白绿渐变，8 位 |
 | 绿牌 | `nev_large` | 黄绿双拼，8 位 |
-| 同时有蓝牌和绿牌 | `all` | 按 40% / 45% / 15% 分配三种牌型 |
+| 同时有蓝牌和绿牌 | `all` | 默认按 40% / 45% / 15% 分配，可用 `plate_mix` 调整 |
 
 默认保留拍摄材质。生成小型新能源时，程序会对检测到黄色左侧面板的原牌自动重绘。强反光、偏色等情况需人工检查。使用 `"render_mode": "full"` 可统一重绘整块牌面。
 
