@@ -6,7 +6,7 @@
   "seed": 42,
   "format": "png",
   "fonts": {
-    "han": "fonts/RCGDemo.otf",
-    "latin": "fonts/RCGDemo.otf"
+    "han": "fonts/CNLicense-A.otf",
+    "latin": "fonts/CNLicense-A.otf"
   }
 }

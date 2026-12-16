@@ -5,8 +5,9 @@
   "count": 100,
   "plate_type": "blue",
   "fonts": {
-    "han": "assets/fonts/plate_han.ttf",
-    "latin": "assets/fonts/plate_latin.ttf"
+    "han": "examples/fonts/CNLicense-A.otf",
+    "latin": "examples/fonts/CNLicense-A.otf",
+    "preview": "examples/fonts/RCGDemo.otf"
   },
   "format": "png",
   "seed": 42,

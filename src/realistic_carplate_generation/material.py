@@ -31,6 +31,11 @@ def erase_old_letters(face, colour):
     protected = np.zeros_like(core)
     for index in range(1, count):
         x, y, w, h, area = stats[index]
+        # A slightly oversized detection can put the full-height rim a few
+        # pixels inside the crop. The outer 16 px are outside the text slots.
+        if h >= 94 and (x + w <= 16 or x >= width - 16):
+            protected[components == index] = 255
+            continue
         if (x <= 1 or x + w >= width - 1) and area >= 20:
             # CCPD quads can include a 10-22 px rectified metal rim. Its
             # nearly full-band trace is material, rather than a clipped glyph.

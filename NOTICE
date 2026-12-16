@@ -21,7 +21,13 @@ their respective obligations.
 README figures retain historical real-photo and synthetic-image comparisons,
 including original plate numbers in the source-image panels. Source-image
 rights follow their respective source terms.
-Dedicated plate fonts are not distributed. The example font RCG Demo is a
-renamed subset of Noto Sans CJK SC Regular 2.004 (Copyright 2014-2021
-Adobe). It is distributed under the SIL Open Font License 1.1. See
-examples/fonts/OFL.txt and https://github.com/notofonts/noto-cjk/tree/main/Sans.
+
+The following fonts are distributed under the SIL Open Font License 1.1.
+See examples/fonts/OFL.txt for copyright notices and the full license.
+
+- CN License A, Copyright (c) 2016 by Eric Li. All rights reserved.
+  The original font file is used for plate text in the examples.
+  https://eric.swiftzer.net/fonts/cn-license/
+- RCG Demo, a renamed subset of Noto Sans CJK SC Regular 2.004,
+  Copyright 2014-2021 Adobe. Used for captions in the review gallery.
+  https://github.com/notofonts/noto-cjk/tree/main/Sans

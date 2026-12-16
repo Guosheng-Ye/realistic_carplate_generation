@@ -12,6 +12,7 @@ from realistic_carplate_generation import cli, jobs, material, sources
 from realistic_carplate_generation.common import read_json, read_jsonl, write_json, write_jsonl
 from realistic_carplate_generation.rendering import render_plate, render_job
 from realistic_carplate_generation.rules import PROVINCES
+from pipeline_fixture import PLATE_FONT
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
 
@@ -22,6 +23,23 @@ class ExampleTests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)
         self.cfg = jobs.load_settings(EXAMPLES / 'render.json')
+
+    def test_plate_typeface_in_checkout_and_examples(self):
+        for config in [EXAMPLES.parent / 'config.json', *EXAMPLES.glob('*.json')]:
+            with self.subTest(config=config.name):
+                fonts = jobs.load_settings(config)['fonts']
+                for role in ('han', 'latin'):
+                    self.assertEqual(Path(fonts[role]), PLATE_FONT)
+
+    def test_erasing_plate_text_keeps_inset_side_borders(self):
+        for kind, colour, text in [('blue', 'blue', '京A12345'), ('nev_small', 'green', '京AD12345')]:
+            with self.subTest(kind=kind):
+                plate = render_plate(text, kind, cfg=self.cfg)
+                face = cv2.resize(plate, None, fx=.5, fy=.5, interpolation=cv2.INTER_AREA)
+                clean, mask, _ = material.erase_old_letters(face, colour)
+                self.assertGreater(np.count_nonzero(mask), 0)
+                np.testing.assert_array_equal(clean[:, :12], face[:, :12])
+                np.testing.assert_array_equal(clean[:, -12:], face[:, -12:])
 
     def test_render_cli_and_checkout_match_samples_and_files(self):
         path = self.root / 'settings.json'

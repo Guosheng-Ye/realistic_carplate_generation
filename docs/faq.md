@@ -2,7 +2,7 @@
 
 ### 启动时缺少 input 或字体
 
-先运行 `python run.py --config examples/render.json`。自己的任务要在仓库根目录准备 `input/`，配置字体路径。TTC 需选对字面编号，详见[配置指南](configuration.md)。审图缩略图上的中文标题依赖 `fonts.preview`，缺失时页面仍会显示 UTF-8 标签。
+先运行 `python run.py --config examples/render.json`。处理自己的照片时，请在仓库根目录准备 `input/`。如仍提示缺少字体，检查 `config.local.json` 是否沿用旧路径。随附的车牌字体位于 `examples/fonts/CNLicense-A.otf`，详见[字体配置](configuration.md#字体)。审图缩略图上的中文标题依赖 `fonts.preview`，缺失时页面仍会显示 UTF-8 标签。
 
 ### 无法安装或导入 OpenCV
 

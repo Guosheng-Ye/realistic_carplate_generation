@@ -8,11 +8,11 @@
 |:---:|:---:|:---:|
 | [![蓝牌对照](assets/readme/scene_comparison_blue_01.jpg)](assets/readme/scene_comparison_blue_01.jpg) | [![小型新能源对照](assets/readme/scene_comparison_nev_small_01.jpg)](assets/readme/scene_comparison_nev_small_01.jpg) | [![大型新能源对照](assets/readme/scene_comparison_nev_large_01.jpg)](assets/readme/scene_comparison_nev_large_01.jpg) |
 
-每幅图左侧为原始车辆照片，右侧为合成结果。点击放大。以上预览使用专用车牌字体，下面的示例使用随源码附带的开放许可演示字体，字形有差异。
+每幅图左侧为原始车辆照片，右侧为合成结果。点击图片可放大。下方的[正面车牌](#生成-5-张正面车牌)和[替换示例](examples/overview.jpg)可用随附的车牌字体直接生成。
 
 ## 快速开始
 
-使用 **Python 3.11 或 3.12**，无需 GPU。源码包含演示字体、合成底图和检测模型。可从 [Releases](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases/latest) 下载 **Source code (zip)** 并解压，或用 Git 获取源码。
+使用 **Python 3.11 或 3.12**，无需 GPU。源码包含车牌字体、合成底图和检测模型。可从 [Releases](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases/latest) 下载 **Source code (zip)** 并解压，或用 Git 获取源码。
 
 ```bash
 git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git
@@ -48,6 +48,12 @@ python run.py --config examples/render.json
 
 打开 `outputs/render/images/`，可看到 2 张蓝牌、2 张小型新能源、1 张大型新能源。号码保存在 `outputs/render/labels.jsonl`。
 
+| 蓝牌 | 小型新能源 | 大型新能源 |
+|:---:|:---:|:---:|
+| [![蓝牌 浙X026QH](examples/preview/blue.png)](examples/preview/blue.png) | [![小型新能源 贵ZCX2271](examples/preview/nev_small.png)](examples/preview/nev_small.png) | [![大型新能源 藏A33320F](examples/preview/nev_large.png)](examples/preview/nev_large.png) |
+
+这三张图直接取自上述命令的输出。省份简称、字母和数字均采用 Eric Li 参照 GA 36-2007 中 440 × 140 mm 号牌字形制作的 [CN License A](https://eric.swiftzer.net/fonts/cn-license/)。
+
 ### 自动检测并替换
 
 ```bash
@@ -70,16 +76,16 @@ python run.py --config examples/replace_multi.json
 python run.py --config examples/custom.json
 ```
 
-[此配置](examples/custom.json)只生成苏、浙、沪三地的号码。10 张图中有 6 张蓝牌、3 张小型新能源和 1 张大型新能源，每块牌随机添加模糊或噪声。打开 `outputs/custom/review/index.html` 查看对比。[修改比例与增强方式](docs/configuration.md#牌型比例与省份)
+[此配置](examples/custom.json)只生成苏、浙、沪三地的号码。10 张图中有 6 张蓝牌、3 张小型新能源和 1 张大型新能源，每块牌随机添加模糊或噪声。打开 `outputs/custom/review/index.html` 查看对比。[预览效果](examples/preview/custom.jpg) · [修改比例与增强方式](docs/configuration.md#牌型比例与省份)
 
 四个示例使用独立的输出目录。重复运行时可另选目录，例如 `rcg generate --config examples/custom.json --out outputs/custom2`。
 
 ## 换成自己的照片
 
-1. 在仓库根目录新建 `input/` 和 `assets/fonts/`，将 `config.json` 复制为 `config.local.json`。
+1. 在仓库根目录新建 `input/`，将 `config.json` 复制为 `config.local.json`。
 2. 把 JPG、JPEG 或 PNG 照片放入 `input/`。子目录会一并读取，建议先放几张清晰、完整的单牌照片。
 3. 修改 `config.local.json`。先把 `count` 改为 5，按下表选 `plate_type`。建议设 `"generate_report": true` 方便审图。
-4. 设置 `fonts.han` 与 `fonts.latin`。试跑时两个字段都可填 `"examples/fonts/RCGDemo.otf"`。需要主页的字形时，请自行准备有权使用的专用字体，见[字体说明](docs/configuration.md#字体)。
+4. 新配置已选用 CN License A。沿用旧配置时，将 `fonts.han` 和 `fonts.latin` 都设为 `"examples/fonts/CNLicense-A.otf"`。自备字体见[字体说明](docs/configuration.md#字体)。
 5. 执行 `python run.py`。它优先读取 `config.local.json`。任务路径相对配置文件解析。
 
 | 原牌 | `plate_type` | 输出 |
@@ -166,6 +172,6 @@ rcg export --dataset outputs/replace --format yolo-pose --out outputs/corners
 
 自有源码采用 [Apache-2.0](LICENSE)，第三方归属见 [NOTICE](NOTICE)。使用和再分发模型需遵循各自许可，YOLO 的 AGPL 对应源码要求仍然适用。
 
-演示字库 [RCG Demo](examples/fonts/OFL.txt) 是 [Noto Sans CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Sans) 的改名子集，按 SIL OFL 1.1 分发。专用字体不随仓库提供。历史对照图含原车牌，来源图片的使用范围以原数据提供方条款为准。示例输入为合成图片。
+车牌字体 [CN License A](https://eric.swiftzer.net/fonts/cn-license/) 和审图标题字体 RCG Demo 均按 [SIL OFL 1.1](examples/fonts/OFL.txt) 分发。RCG Demo 是 [Noto Sans CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Sans) 的改名子集。历史对照图含原车牌，来源图片的使用范围以原数据提供方条款为准。示例输入为合成图片。
 
 [常见问题](docs/faq.md) · [版本记录](CHANGELOG.md)

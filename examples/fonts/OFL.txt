@@ -1,7 +1,13 @@
+CN License A (CNLicense-A.otf)
+Copyright (c) 2016 by Eric Li. All rights reserved.
+CN License A is a trademark of Eric Li.
+https://eric.swiftzer.net/fonts/cn-license/
+
+RCG Demo (RCGDemo.otf)
 Copyright 2014-2021 Adobe (http://www.adobe.com/).
 Noto is a trademark of Google Inc.
-
 RCG Demo is a renamed subset of Noto Sans CJK SC Regular 2.004.
+
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 
 -----------------------------------------------------------

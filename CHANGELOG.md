@@ -1,5 +1,12 @@
 # 更新记录
 
+## v1.2.1 · 2026-12-16
+
+- 四个示例和根目录配置改用 [CN License A](https://eric.swiftzer.net/fonts/cn-license/) 绘制省份简称、字母和数字。已更新合成底图、[正面车牌](examples/README.md#正面车牌)和[号码替换预览](examples/overview.jpg)。
+- 修复材质模式清除旧字时，部分车牌两侧的竖边框也被擦除的问题。
+
+保留旧版 `config.local.json` 时，可按[字体配置](docs/configuration.md#字体)更新 `fonts.han` 和 `fonts.latin`。
+
 ## v1.2.0 · 2026-12-16
 
 - 新增[自定义示例](examples/custom.json)。用 `plate_mix` 设置三类车牌的百分比，用 `provinces` 选择省份。多牌场景按车牌块数分配，修正了部分单牌与多牌底图混用时的配额错误。

@@ -49,25 +49,27 @@
 
 ## 字体
 
-运行示例无需下载字体。`examples/fonts/RCGDemo.otf` 是开放许可的 Noto Sans CJK SC 子集，只含本项目所需的字符。专用字体需要自行准备。路径从**当前配置文件**所在目录计算，移动配置文件时注意调整路径。
+仓库根目录的 `config.json` 和四个示例都使用 [CN License A](https://eric.swiftzer.net/fonts/cn-license/)。Eric Li 参照 GA 36-2007 中 440 × 140 mm 号牌的字形制作了这套字体。三种牌型共用同一套字形，布局和底色随牌型变化。字体文件随源码提供，无需安装到系统。
 
-| 字段 | 历史预览的字体 | 默认本地路径 |
+| 字段 | 用途 | 根目录 `config.json` 中的路径 |
 |---|---|---|
-| `fonts.han` | `车牌字体.ttf` | `assets/fonts/plate_han.ttf` |
-| `fonts.latin` | `CNLicense-A_GA36.ttf` | `assets/fonts/plate_latin.ttf` |
-| `fonts.preview` | 可选中文字体，供审图标题使用 | `assets/fonts/preview.ttc` |
+| `fonts.han` | 牌面省份简称 | `examples/fonts/CNLicense-A.otf` |
+| `fonts.latin` | 牌面字母和数字 | `examples/fonts/CNLicense-A.otf` |
+| `fonts.preview` | 审图页的中文标题 | `examples/fonts/RCGDemo.otf` |
 
-普通字体可直接填写路径。TTC 字体集合可选从零开始的字面编号。以下是 Ubuntu 安装 Noto CJK 后的一种配置，实际编号可用 `fc-match -f '%{file} %{index}' 'Noto Sans CJK SC'` 查询。
+`python run.py` 优先读取 `config.local.json`。如果保留了旧版配置，可将其中的 `fonts` 替换为以下内容。路径从**配置文件所在目录**计算，在 `examples/` 下的配置中应写 `fonts/CNLicense-A.otf`。
 
 ```json
 {
   "fonts": {
-    "han": {"path": "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc", "index": 2},
-    "latin": "examples/fonts/RCGDemo.otf",
+    "han": "examples/fonts/CNLicense-A.otf",
+    "latin": "examples/fonts/CNLicense-A.otf",
     "preview": "examples/fonts/RCGDemo.otf"
   }
 }
 ```
+
+使用自备字体时，可分别指定汉字和字母数字的文件。TTC 字体集合还需选择从零开始的字面编号，例如 `"preview": {"path": "assets/fonts/preview.ttc", "index": 2}`。Linux 上可用 `fc-match -f '%{file} %{index}' 'Noto Sans CJK SC'` 查询标题字体的路径与编号。
 
 ## 仅用于照片替换
 

@@ -8,11 +8,11 @@ Generate front-facing Chinese license plates or replace numbers in photographs w
 |:---:|:---:|:---:|
 | ![Blue](assets/readme/scene_comparison_blue_01.jpg) | ![Small NEV](assets/readme/scene_comparison_nev_small_01.jpg) | ![Large NEV](assets/readme/scene_comparison_nev_large_01.jpg) |
 
-Each comparison shows the source on the left and the replacement on the right. The historical samples use dedicated plate fonts. The included [demo](examples/overview.jpg) uses a small open font with different letter shapes.
+Each comparison shows the source photograph on the left and the replacement on the right. The [runnable example](examples/overview.jpg) uses synthetic inputs and the bundled plate typeface.
 
 ## Run the examples
 
-Use **Python 3.11 or 3.12**. The examples run on CPU and include a demo font, ONNX models and synthetic inputs. Download and extract the [latest source ZIP](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases/latest) or clone the repository.
+Use **Python 3.11 or 3.12**. The examples run on CPU and include a Chinese license plate font, ONNX models and synthetic inputs. Download and extract the [latest source ZIP](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases/latest) or clone the repository.
 
 ```bash
 git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git
@@ -54,15 +54,21 @@ python run.py --config examples/custom.json
 | `render` | Five front views covering all three plate types | `outputs/render/images/` and `labels.jsonl` |
 | `replace` | Five images and five crops from two synthetic inputs using automatic detection | Open `outputs/replace/review/index.html` and click a comparison to see the full frame |
 | `replace_multi` | Two images and four crops from a two-plate scene with supplied corners | `outputs/replace_multi/annotations.jsonl` |
-| [`custom`](examples/custom.json) | Six blue, three small NEV and one large NEV plates from three regions, with blur or noise | `outputs/custom/review/index.html` |
+| [`custom`](examples/custom.json) | Six blue, three small NEV and one large NEV plates from three regions, with blur or noise | `outputs/custom/review/index.html` · [Preview](examples/preview/custom.jpg) |
+
+These front views come directly from `examples/render.json`. All province characters, letters and digits use [CN License A](https://eric.swiftzer.net/fonts/cn-license/), Eric Li’s typeface based on the 440 × 140 mm plates in GA 36-2007.
+
+| Blue | Small NEV | Large NEV |
+|:---:|:---:|:---:|
+| [![Blue 浙X026QH](examples/preview/blue.png)](examples/preview/blue.png) | [![Small NEV 贵ZCX2271](examples/preview/nev_small.png)](examples/preview/nev_small.png) | [![Large NEV 藏A33320F](examples/preview/nev_large.png)](examples/preview/nev_large.png) |
 
 Use a new, empty output directory for another run. For rendering only, `python -m pip install -e .` is enough. An independently built wheel needs external model assets for detection. Set `RCG_ASSETS_DIR` to the absolute path of the checkout's `assets` directory.
 
 ## Use your images
 
-1. Create `input/` and `assets/fonts/` in the project root. Copy `config.json` to `config.local.json`.
+1. Create `input/` in the project root. Copy `config.json` to `config.local.json`.
 2. Add JPG, JPEG or PNG files under `input/`. Choose clear, upright plates at least 32 pixels high.
-3. Set `fonts.han` and `fonts.latin` to your licensed fonts. For a trial, both can point to `examples/fonts/RCGDemo.otf`. Paths in the config are relative to that file.
+3. The template already uses CN License A. To update an older configuration, set both `fonts.han` and `fonts.latin` to `"examples/fonts/CNLicense-A.otf"`. Paths are relative to the config file.
 4. Set `plate_type`, `count`, `output` and `"generate_report": true`. Run `python run.py`. To continue an interrupted replacement job, keep the original inputs and settings and set `"resume": true`.
 
 Use `blue` for blue source plates and `nev_small` or `nev_large` for green ones. For small NEV targets a detected yellow left panel triggers a full redraw. Check colors under glare. `render_mode` accepts `material` or `full`. PNG preserves decoded pixels outside the edited polygons. JPEG recompresses the image.
@@ -116,4 +122,6 @@ See the [Python example](examples/python_api.py), [format reference](docs/export
 
 ## Licenses
 
-Project code uses [Apache-2.0](LICENSE). HyperLPR and E3 weights use Apache-2.0, while the optional YOLO26n weights use [AGPL-3.0](assets/models/yolo/LICENSE.AGPL-3.0.txt). See [model details](assets/models/provenance.json) and [NOTICE](NOTICE). The demo font is a renamed subset of Noto Sans CJK SC under [SIL OFL 1.1](examples/fonts/OFL.txt). Dedicated plate fonts are not included. Historical photo comparisons retain original numbers and source terms.
+Project code uses [Apache-2.0](LICENSE). HyperLPR and E3 weights use Apache-2.0, while the optional YOLO26n weights use [AGPL-3.0](assets/models/yolo/LICENSE.AGPL-3.0.txt). See [model details](assets/models/provenance.json) and [NOTICE](NOTICE).
+
+CN License A for the plate text and RCG Demo for gallery captions are distributed under [SIL OFL 1.1](examples/fonts/OFL.txt). RCG Demo is a renamed subset of Noto Sans CJK SC. Historical photo comparisons retain original numbers and source terms.

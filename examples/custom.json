@@ -12,8 +12,8 @@
   "format": "png",
   "seed": 42,
   "fonts": {
-    "han": "fonts/RCGDemo.otf",
-    "latin": "fonts/RCGDemo.otf",
+    "han": "fonts/CNLicense-A.otf",
+    "latin": "fonts/CNLicense-A.otf",
     "preview": "fonts/RCGDemo.otf"
   },
   "generate_report": true
