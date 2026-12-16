@@ -12,7 +12,7 @@
 
 ## 快速开始
 
-使用 **Python 3.11 或 3.12**，无需 GPU。源码包含车牌字体、合成底图和检测模型。可从 [Releases](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases/latest) 下载 **Source code (zip)** 并解压，或用 Git 获取源码。
+使用 **Python 3.11 或 3.12**，无需 GPU。源码包含车牌字体、合成底图和检测模型。
 
 ```bash
 git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git

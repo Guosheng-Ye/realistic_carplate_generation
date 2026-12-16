@@ -12,7 +12,7 @@ These images come from `examples/render.json`. Blue plates use CN License A and 
 
 ## Run the examples
 
-Use **Python 3.11 or 3.12**. The examples run on CPU and include Chinese license plate fonts, ONNX models and synthetic inputs. Download and extract the [latest source ZIP](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases/latest) or clone the repository.
+Use **Python 3.11 or 3.12**. The examples run on CPU and include Chinese license plate fonts, ONNX models and synthetic inputs.
 
 ```bash
 git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git
