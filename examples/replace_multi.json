@@ -1,0 +1,18 @@
+{
+  "mode": "replace",
+  "output": "../outputs/replace_multi",
+  "count": 2,
+  "plate_type": "blue",
+  "seed": 42,
+  "format": "png",
+  "fonts": {
+    "han": "fonts/RCGDemo.otf",
+    "latin": "fonts/RCGDemo.otf",
+    "preview": "fonts/RCGDemo.otf"
+  },
+  "input": "two-plates.jsonl",
+  "generate_report": true,
+  "augment": false,
+  "export_crops": true,
+  "targets": "all"
+}

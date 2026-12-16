@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 from realistic_carplate_generation import common, rendering, reporting
 
-REPO = Path(__file__).resolve().parents[1]
+from pipeline_fixture import DEMO_FONT
 
 
 class ExternalFontTests(unittest.TestCase):
@@ -31,10 +31,7 @@ class ExternalFontTests(unittest.TestCase):
     def external_config(self, root):
         root.mkdir(parents=True)
         for name in ('preview.ttc', 'plate_latin.ttf'):
-            source = REPO / 'assets/fonts' / name
-            if not source.is_file():
-                self.skipTest('Local test font unavailable: ' + name)
-            shutil.copyfile(source, root / name)
+            shutil.copyfile(DEMO_FONT, root / name)
         return {'assets_dir': str(root.parent / 'unrelated_assets'), 'fonts': {
             'han': {'path': str(root / 'preview.ttc'), 'index': 0},
             'latin': str(root / 'plate_latin.ttf')}}

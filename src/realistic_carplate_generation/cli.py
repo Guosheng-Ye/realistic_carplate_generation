@@ -1,5 +1,6 @@
 """The rcg CLI. No implicit downloads or dependencies on the parent checkout."""
 import argparse
+import contextlib
 import importlib.metadata
 import json
 import platform
@@ -8,6 +9,7 @@ from pathlib import Path
 
 import cv2
 
+from .jobs import engine_settings, load_settings, run_render
 from .common import (project_home, asset_check, load_config, read_json, write_json,
                      write_jsonl, require, sha256, dumps, atomic_bytes)
 
@@ -61,7 +63,8 @@ def generation_args(parser):
     parser.add_argument('--index', type=Path)
     parser.add_argument('--input', type=Path)
     parser.add_argument('--count', type=int)
-    parser.add_argument('--targets', choices=('single', 'all'), default='single')
+    parser.add_argument('--targets', choices=('single', 'all'))
+    parser.add_argument('--plate-type', choices=('blue', 'nev_small', 'nev_large', 'all'))
     parser.add_argument('--target-id')
     parser.add_argument('--seed', type=int)
     parser.add_argument('--reuse-blue')
@@ -72,6 +75,19 @@ def generation_args(parser):
     parser.add_argument('--no-crops', action='store_true')
 
 
+def configuration(args):
+    if args.config:
+        return load_settings(args.config, args.root)
+    return load_config(roots=args.root)
+
+
+def overrides(cfg, args, keys):
+    for key in keys:
+        value = getattr(args, key)
+        if value is not None:
+            cfg[key] = value
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='rcg', description=__doc__)
     subs = parser.add_subparsers(dest='command', required=True)
@@ -80,22 +96,33 @@ def main(argv=None):
     p.add_argument('--source', choices=('auto','ccpd','manifest'), default='auto'); p.add_argument('--ocr', action='store_true')
     p = subs.add_parser('detect'); add_common(p); p.add_argument('--input', type=Path, required=True); p.add_argument('--out', type=Path, required=True); p.add_argument('--ocr', action='store_true')
     p = subs.add_parser('rectify'); p.add_argument('--input', type=Path, required=True); p.add_argument('--quad', required=True); p.add_argument('--colour', choices=('blue','green'), required=True); p.add_argument('--out', type=Path, required=True)
-    p = subs.add_parser('render'); add_common(p); p.add_argument('--text'); p.add_argument('--plate-type', choices=('blue','nev_small','nev_large')); p.add_argument('--count', type=int, default=1); p.add_argument('--seed', type=int, default=20261023); p.add_argument('--out', type=Path, required=True)
+    p = subs.add_parser('render', help='生成正面车牌及 labels.jsonl')
+    add_common(p)
+    p.add_argument('--text', help='指定一个号码，自动推断牌型')
+    p.add_argument('--plate-type', choices=('blue', 'nev_small', 'nev_large', 'all'))
+    p.add_argument('--count', type=int)
+    p.add_argument('--seed', type=int)
+    p.add_argument('--format', choices=('jpg', 'png'))
+    p.add_argument('--out', type=Path)
     p = subs.add_parser('plan'); generation_args(p); p.add_argument('--out', type=Path)
-    p = subs.add_parser('generate'); generation_args(p); p.add_argument('--out', type=Path, required=True); p.add_argument('--workers', type=int, default=4); p.add_argument('--resume', action='store_true')
+    p = subs.add_parser('generate', help='替换照片中的车牌')
+    generation_args(p)
+    p.add_argument('--out', type=Path)
+    p.add_argument('--workers', type=int)
+    p.add_argument('--resume', action='store_true')
     for name in ('validate','report'):
         p = subs.add_parser(name); add_common(p); p.add_argument('--dataset', type=Path, required=True)
     args = parser.parse_args(argv)
     try:
         cv2.setNumThreads(1); cv2.ocl.setUseOpenCL(False)
-        if args.command == 'doctor':result = doctor(args.models, load_config(args.config, args.root), read_json(args.index) if args.index else None)
+        if args.command == 'doctor':result = doctor(args.models, configuration(args), read_json(args.index) if args.index else None)
         elif args.command == 'prepare':
             from .sources import prepare
-            doc = prepare(args.input, args.out, load_config(args.config, args.root), args.source, args.ocr)
+            doc = prepare(args.input, args.out, configuration(args), args.source, args.ocr)
             result = {k:doc[k] for k in ('source_image_count','qualified_image_count','rejection_count','rejection_reasons')}
         elif args.command == 'detect':
             from .inference import Engine
-            cfg = load_config(args.config, args.root)
+            cfg = configuration(args)
             engine = Engine(cfg); paths = sorted(p for p in args.input.rglob('*') if p.is_file() and p.suffix.lower() in ('.jpg','.jpeg','.png')) if args.input.is_dir() else [args.input]
             rows = []
             for path in paths:
@@ -110,27 +137,31 @@ def main(argv=None):
             atomic_bytes(args.out / 'rectified.png', encode(face, 'png')); atomic_bytes(args.out / 'native.png', encode(crop, 'png'))
             write_json(args.out / 'geometry.json', result)
         elif args.command == 'render':
-            from .rules import make_samples, PLATE_TYPES, valid_text
-            from .rendering import render_plate, encode
-            cfg = load_config(args.config, args.root)
-            require(args.count > 0, 'count 必须为正数')
-            if args.text:
-                kind = args.plate_type or next((k for k in PLATE_TYPES if valid_text(args.text,k)), None)
-                require(kind and valid_text(args.text,kind), '号码不符合牌型规则')
-                samples = [dict(text=args.text,plate_type=kind)]
-            else:
-                samples = make_samples(args.count * 8 if args.plate_type else args.count, args.seed)
-                if args.plate_type:samples = [s for s in samples if s['plate_type']==args.plate_type][:args.count]
-            require(not args.out.exists() or not any(args.out.iterdir()), 'render 输出目录必须为空')
-            for i, s in enumerate(samples,1):atomic_bytes(args.out/f'{i:06d}.png', encode(render_plate(**s,seed=args.seed+i,cfg=cfg),'png'))
-            write_jsonl(args.out/'labels.jsonl', [dict(image=f'{i:06d}.png',**s) for i,s in enumerate(samples,1)])
-            result = dict(plates=len(samples), out=str(args.out))
+            cfg = configuration(args)
+            if not args.config:
+                cfg.update(plate_type='all', count=1, format='png')
+            if args.text is not None and args.plate_type is None:
+                cfg['plate_type'] = 'all'
+            overrides(cfg, args, ('count', 'seed', 'plate_type', 'format'))
+            if args.out:
+                cfg['output'] = args.out
+            require('output' in cfg, '需要 --out 或配置文件中的 output')
+            require(cfg['count'] > 0, 'count 必须为正数')
+            rendered = run_render(cfg, args.text)
+            result = dict(plates=rendered['image_count'], out=rendered['output'])
         elif args.command in ('validate','report'):
-            cfg = read_json(args.dataset/'config.json')
-            for entry in args.root:
-                key,value=entry.split('=',1);cfg['roots'][key]=str(Path(value).resolve())
+            require((args.dataset / 'config.json').is_file(), '请指定照片替换输出目录，正面生成不需要此命令')
+            cfg = read_json(args.dataset / 'config.json')
             if args.config:
-                extra=read_json(args.config);cfg.update({k:v for k,v in extra.items() if k!='roots'});cfg['roots'].update(extra.get('roots',{}))
+                extra = engine_settings(load_settings(args.config))
+                for key, raw in read_json(args.config).items():
+                    if key in ('roots', 'fonts', 'models'):
+                        cfg[key].update({name: extra[key][name] for name in raw})
+                    elif key in extra:
+                        cfg[key] = extra[key]
+            for entry in args.root:
+                key, value = entry.split('=', 1)
+                cfg['roots'][key] = str(Path(value).resolve())
             if args.command=='validate':
                 from .validation import validate
                 result=validate(args.dataset,cfg)
@@ -140,32 +171,44 @@ def main(argv=None):
         else:
             from .sources import prepare
             from .planner import build_plan
-            cfg = load_config(args.config, args.root)
-            if args.command=='generate' and args.resume:
-                cfg=read_json(args.out/'config.json')
-                if args.config:
-                    extra=read_json(args.config);cfg.update({k:v for k,v in extra.items() if k!='roots'});cfg['roots'].update(extra.get('roots',{}))
-                for entry in args.root:
-                    key,value=entry.split('=',1);cfg['roots'][key]=str(Path(value).resolve())
-                index=read_json(args.out/'index.json');plan=read_json(args.out/'plan.json')
+            settings = configuration(args)
+            overrides(settings, args, ('count', 'targets', 'seed', 'reuse_blue', 'reuse_green',
+                                       'format', 'render_mode', 'plate_type', 'input'))
+            if args.no_augment:
+                settings['augment'] = False
+            if args.no_crops:
+                settings['export_crops'] = False
+            cfg = engine_settings(settings)
+            generating = args.command == 'generate'
+            if generating:
+                out = args.out or (Path(settings['output']) if 'output' in settings else None)
+                require(out is not None, '需要 --out 或配置文件中的 output')
+                resume = args.resume or settings.get('resume', False)
+            if generating and resume:
+                if not args.config:
+                    saved = read_json(out / 'config.json')
+                    saved['roots'].update(cfg['roots'])
+                    cfg = saved
+                index, plan = read_json(out / 'index.json'), read_json(out / 'plan.json')
+                for key, saved_key in (('count', 'image_count'), ('targets', 'targets')):
+                    require(key not in settings or settings[key] == plan[saved_key], f'恢复时不能修改 {key}')
             else:
-                require(args.count is not None and (args.index or args.input), '需要 --count 和 --index 或 --input')
-                for key in ('seed','reuse_blue','reuse_green','format','render_mode'):
-                    value=getattr(args,key)
-                    if value is not None:cfg[key]=value
-                if args.no_augment:cfg['augment']=False
-                if args.no_crops:cfg['export_crops']=False
-                index=read_json(args.index) if args.index else prepare(args.input,None,cfg)
-                plan=build_plan(index,args.count,cfg,args.targets,args.target_id)
-            if args.command=='plan':
-                if args.out:write_json(args.out,plan)
-                result={k:v for k,v in plan.items() if k!='jobs'}
+                require('count' in settings and (args.index or settings.get('input')),
+                        '需要 --count 和 --index 或 --input，或传入配置文件')
+                index = read_json(args.index) if args.index else prepare(settings['input'], None, cfg)
+                plan = build_plan(index, settings['count'], cfg, settings.get('targets', 'single'), args.target_id)
+            if not generating:
+                if args.out:
+                    write_json(args.out, plan)
+                result = {k: v for k, v in plan.items() if k != 'jobs'}
             else:
                 from .pipeline import generate
-                result=generate(index,plan,args.out,cfg,args.workers,args.resume)
+                workers = settings.get('workers', 4) if args.workers is None else args.workers
+                with contextlib.redirect_stdout(sys.stderr):
+                    result = generate(index, plan, out, cfg, workers, resume)
         print(json.dumps(result,ensure_ascii=False,indent=2))
         return 0
-    except (ValueError,OSError,KeyError,InterruptedError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, ImportError) as exc:
         print(dumps(dict(status='failed',error=str(exc))),file=sys.stderr)
         return 2
 

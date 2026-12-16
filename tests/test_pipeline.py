@@ -20,7 +20,7 @@ from realistic_carplate_generation.planner import build_plan
 from realistic_carplate_generation.pipeline import generate
 from realistic_carplate_generation.reporting import report
 from realistic_carplate_generation.validation import validate
-from pipeline_fixture import make_fixture, require_test_fonts
+from pipeline_fixture import make_fixture, DEMO_FONT, DEMO_FONTS
 
 
 class PipelineTests(unittest.TestCase):
@@ -32,8 +32,7 @@ class PipelineTests(unittest.TestCase):
         self.cfg.update(format='png', reuse_blue='auto', heldout_registry=None,
                         heldout_fingerprints=None, generate_report=False)
         # OFL preview glyphs are explicit test assets, never a production fallback.
-        self.cfg['fonts'] = dict(han='fonts/preview.ttc', latin='fonts/plate_latin.ttf',
-                                 preview='fonts/preview.ttc')
+        self.cfg['fonts'] = DEMO_FONTS.copy()
         self.index = make_fixture(self.root / 'sources', self.cfg)
 
     def tearDown(self):
@@ -160,21 +159,22 @@ class ReportingTests(unittest.TestCase):
         self.assertTrue((self.root / 'review/overview.jpg').is_file())
 
     def test_preview_font_is_configurable_without_changing_plate_fonts(self):
-        self.cfg['fonts'] = dict(preview='fonts/plate_latin.ttf',
+        self.cfg['fonts'] = dict(preview=str(DEMO_FONT),
                                  han='fonts/missing-production.ttf', latin='fonts/missing-production.ttf')
-        require_test_fonts(self.cfg, roles=('preview',))
         before = copy.deepcopy(self.cfg)
         with patch.object(ImageFont, 'truetype', wraps=ImageFont.truetype) as load_font:
             result = report(self.root, self.cfg)
-        self.assertTrue(str(load_font.call_args.args[0]).endswith('/fonts/plate_latin.ttf'))
+        self.assertEqual(Path(load_font.call_args.args[0]), DEMO_FONT)
         self.assertEqual(load_font.call_args.kwargs.get('index'), 0)
         self.assertEqual(result.get('preview_font_status'), 'configured')
         self.assertEqual(self.cfg, before)
         self.assertTrue((self.root / 'review/index.html').is_file())
 
     def test_preview_font_accepts_ttc_face_configuration(self):
-        self.cfg['fonts'] = dict(preview=dict(path='fonts/preview.ttc', index=2))
-        require_test_fonts(self.cfg, roles=('preview',))
+        ttc = Path(os.environ.get('RCG_TEST_TTC', '/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc'))
+        if not ttc.is_file():
+            self.skipTest('Set RCG_TEST_TTC to a font collection with at least three faces')
+        self.cfg['fonts'] = dict(preview=dict(path=str(ttc), index=2))
         with patch.object(ImageFont, 'truetype', wraps=ImageFont.truetype) as load_font:
             result = report(self.root, self.cfg)
         self.assertEqual(load_font.call_args.kwargs.get('index'), 2)

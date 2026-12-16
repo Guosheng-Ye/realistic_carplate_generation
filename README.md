@@ -1,129 +1,85 @@
-# Realistic Carplate Generation
+# Realistic Carplate Generation · 中国车牌合成
 
-在 Linux x86_64 开发机上批量替换照片中的中国车牌，或生成正面车牌图片。使用 CPU，输出图片和 UTF-8 号码标签。
+[English](README_EN.md) · [示例](examples/README.md) · [配置](docs/configuration.md) · [训练标签](docs/dataset_format.md) · [排错](docs/faq.md) · [更新记录](CHANGELOG.md)
 
-## 安装
+用 CPU 在车辆照片中批量替换中国车牌号码，保留原牌的透视、光照和材质。也可以直接生成正面车牌。输出整图、四角坐标、UTF-8 号码标签和矫正后的 OCR 图片。
 
-需要 Python 3.12。系统需提供 venv 和 OpenCV 运行库；Debian/Ubuntu 常用运行库为 `libgl1`、`libglib2.0-0`。
+| 蓝牌 | 小型新能源 | 大型新能源 |
+|:---:|:---:|:---:|
+| [![蓝牌对照](assets/readme/scene_comparison_blue_01.jpg)](assets/readme/scene_comparison_blue_01.jpg) | [![小型新能源对照](assets/readme/scene_comparison_nev_small_01.jpg)](assets/readme/scene_comparison_nev_small_01.jpg) | [![大型新能源对照](assets/readme/scene_comparison_nev_large_01.jpg)](assets/readme/scene_comparison_nev_large_01.jpg) |
 
-在仓库根目录执行：
+每幅图左侧为原始车辆照片，右侧为合成结果。点击放大。以上预览使用专用车牌字体，下面的示例使用随源码附带的开放许可演示字体，字形有差异。
+
+## 快速开始
+
+已在 **Ubuntu 24.04 x86_64 · Python 3.12 · CPU** 上测试。无需 GPU、私人照片或另找演示字体。检测模型包含在源码中。也可从 [Releases](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases) 下载源码 ZIP，解压后进入仓库根目录，从创建虚拟环境开始。
 
 ```bash
+git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git
+cd realistic_carplate_generation
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -e '.[detection]'
 ```
 
-## 替换照片中的车牌
+### 生成 5 张正面车牌
 
-1. 准备汉字字体、字母数字字体。原有效果预览使用的是以下两套字体：
+```bash
+python run.py --config examples/render.json
+```
 
-| 用途 | 实际使用的字体原文件名 | 重命名后放置的位置 |
+打开 `outputs/render/images/`，可看到 2 张蓝牌、2 张小型新能源、1 张大型新能源。号码保存在 `outputs/render/labels.jsonl`。只用正面生成时可把安装命令简化为 `python -m pip install -e .`。
+
+### 自动检测并替换
+
+```bash
+python run.py --config examples/replace.json
+```
+
+程序复用两张合成底图，输出 5 张整图和 5 张 OCR 裁剪。用浏览器打开 **`outputs/replace/review/index.html`**，点击对照图查看整张合成图。[直接查看这次示例的预期效果](examples/overview.jpg)。
+
+### 在一张图中替换两块车牌
+
+```bash
+python run.py --config examples/replace_multi.json
+```
+
+示例使用[已知四角](examples/two-plates.jsonl)，输出 2 张整图、4 张 OCR 裁剪。读取 `outputs/replace_multi/annotations.jsonl` 中的 `plates` 数组。上述三个示例使用独立目录，再次运行前请修改各自的 `output`，避免覆盖已有结果。
+
+## 换成自己的照片
+
+1. 在仓库根目录执行 `mkdir -p input assets/fonts` 和 `cp config.json config.local.json`。
+2. 把 JPG、JPEG 或 PNG 照片放入 `input/`。子目录会一并读取，建议先放几张清晰、完整的单牌照片。
+3. 修改 `config.local.json`。先把 `count` 改为 5，按下表选 `plate_type`。建议设 `"generate_report": true` 方便审图。
+4. 设置 `fonts.han` 与 `fonts.latin`。试跑时两个字段都可填 `"examples/fonts/RCGDemo.otf"`。需要主页的字形时，请自行准备有权使用的专用字体，见[字体说明](docs/configuration.md#字体)。
+5. 执行 `python run.py`。它优先读取 `config.local.json`。任务路径相对配置文件解析。
+
+| 原牌 | `plate_type` | 输出 |
 |---|---|---|
-| 汉字：专用车牌字体 | `车牌字体.ttf` | `assets/fonts/plate_han.ttf` |
-| 字母数字：CN License A（GA36） | `CNLicense-A_GA36.ttf` | `assets/fonts/plate_latin.ttf` |
+| 蓝牌 | `blue` | 蓝底白字，7 位 |
+| 绿牌 | `nev_small` | 白绿渐变，8 位 |
+| 绿牌 | `nev_large` | 黄绿双拼，8 位 |
+| 同时有蓝牌和绿牌 | `all` | 按 40% / 45% / 15% 分配三种牌型 |
 
-在 `fonts.han`、`fonts.latin` 中填写对应路径。字体不随仓库提供；汉字字体需覆盖 31 个省份简称，拉丁字体需覆盖大写字母和数字。仅测试流程时可使用 [Noto CJK](https://github.com/notofonts/noto-cjk/tree/main/Sans/OTF/SimplifiedChinese)。
+默认保留拍摄材质。生成小型新能源时，程序会对检测到黄色左侧面板的原牌自动重绘。强反光、偏色等情况需人工检查。使用 `"render_mode": "full"` 可统一重绘整块牌面。
 
-1. 将自己的 JPG、JPEG 或 PNG 车辆照片放进 `input/`，子目录也会读取。首次建议用几张车牌清晰的照片。
+## 如何使用结果
 
-2. 复制配置后修改 `config.local.json`。
-
-```bash
-cp config.json config.local.json
-```
-
-默认配置如下，通常只需修改 `input`、`output`、`count`、`plate_type` 和 `fonts`：
-
-下例的 `//` 为阅读注释，实际 JSON 配置文件中不要保留这些注释。
-
-```jsonc
-{
-  "mode": "replace",                         // replace：替换照片车牌；render：只生成正面车牌
-  "input": "input",                          // 原图目录，例如 "data/photos"；也可指定四角标注 JSONL
-  "output": "outputs/replaced",              // 新任务输出目录，例如 "outputs/run_001"
-  "count": 100,                              // 输出整图数量，例如 1000；合格底图不足时会复用
-  "plate_type": "blue",                      // blue / nev_small / nev_large / all，按下表选择
-  "fonts": {                                // 分别设置汉字字体和字母数字字体
-    "han": "assets/fonts/plate_han.ttf",      // 例如 "assets/fonts/车牌字体.ttf"
-    "latin": "assets/fonts/plate_latin.ttf"   // 例如 "assets/fonts/CNLicense-A_GA36.ttf"
-  },
-  "format": "png",                           // png：无损保存；jpg：JPEG 保存，会重编码整图
-  "seed": 42,                                // 固定随机种子，例如 20261023；相同配置可复现
-  "workers": 2,                              // 替换进程数，1–12；例如 4，内存有限时用 1
-  "resume": false,                           // 新任务用 false；中断后保持原配置，改为 true 继续
-  "render_mode": "material",                 // material：保留原牌材质；full：重绘整个牌面
-  "augment": true,                           // true：随机增强牌面；仅替换号码时可设 false
-  "export_crops": true                       // true：额外导出 OCR 裁剪；只需整图时设 false
-}
-```
-
-4. 运行：
-
-```bash
-python run.py
-```
-
-程序优先读取 `config.local.json`，不存在时读取 `config.json`，自动完成检测、号码分配、透视替换和校验。`count` 是输出整图数，底图不足时会复用合格照片；默认每张图替换一块车牌。
-
-| 原照片中的车牌 | `plate_type` |
+| 你想做的事 | 从哪里开始 |
 |---|---|
-| 蓝牌 | `blue` |
-| 绿牌，生成小型新能源 | `nev_small` |
-| 绿牌，生成大型新能源黄绿牌 | `nev_large` |
-| 同时有蓝牌、绿牌照片，按 40% / 45% / 15% 混合生成 | `all` |
+| 训练 OCR | [读取 `crops/labels.jsonl`](docs/dataset_format.md)，图片路径相对 `crops/` |
+| 训练检测或四角定位 | `annotations.jsonl` 每张整图一行。仅标注已替换的目标，训练前检查其他可见车牌 |
+| 核对外观与标签 | `"generate_report": true` 或 `rcg report --dataset outputs/replace` |
+| 调整底图复用、增强、批量和断点续跑 | [配置说明](docs/configuration.md) |
+| 处理未检出、字体缺字、四角方向问题 | [常见问题](docs/faq.md) |
 
-路径可写绝对路径或相对于配置文件的路径。每次新任务使用空的 `output` 目录；替换任务中断后，保持其他配置不变，只将 `resume` 改为 `true` 继续。
+**训练注意事项**　同一底图可能生成多个号码。建议按原图、车辆或采集序列划分训练集与验证集。默认每图只替换一块合格车牌，工具无法保证所有原号码都被移除。自动检查覆盖文件、几何和分布，合成质量及 OCR 精度仍需独立评估。
 
-## 只生成正面车牌
+## 更多效果预览
 
-在同一份本地配置中改为 `"mode": "render"`、`"output": "outputs/plates"`、`"resume": false`，再运行 `python run.py`。此模式只需字体，不需要照片。蓝牌输出 880 × 280，新能源输出 960 × 280。
+<details>
+<summary>展开 9 组整车、局部车牌和多省份对照</summary>
 
-也可指定其他配置：`python run.py --config 配置文件.json`。
-
-## 输出和常用选项
-
-```text
-outputs/replaced/
-  images/000001.png
-  labels.jsonl
-  crops/images/000001.png
-  crops/labels.jsonl
-  summary.json
-```
-
-默认单牌替换的标签示例：
-
-```json
-{"image":"images/000001.png","text":"苏E12345","plate_type":"blue","quad":[[240,80],[40,80],[40,30],[240,30]],"background":"/absolute/path/photo.jpg"}
-```
-
-`quad` 按右下、左下、左上、右上排列；标签不含分隔点。`crops/` 为矫正后的 OCR 训练图，蓝牌 440 × 140，新能源 480 × 140。
-
-- `render_mode: "material"` 清除旧字、绘制新号码，保留原牌材质；`"full"` 重绘整个牌面并匹配光照。
-- `augment: true` 每牌随机选择 0–3 项增强，仅作用于牌面；不需要增强时改为 `false`。
-- `format: "png"` 保证保存后牌面外像素不变；`"jpg"` 会重编码整图。
-- `export_crops: false` 关闭 OCR 裁剪；`workers` 控制替换进程数，范围为 1–12。
-
-没有检测到合格车牌时，换用更清晰的照片；默认要求原牌高度至少 32 像素。已有四角时，将 `input` 指向 JSONL 标注文件，每行一张照片：
-
-```json
-{"background":"/absolute/path/photo.jpg","quad":[[240,80],[40,80],[40,30],[240,30]],"colour":"blue"}
-```
-
-其中 `colour` 为 `blue` 或 `green`。CCPD 原始文件名中的四角会自动读取。
-
-## 号码规则
-
-| 牌型 | 格式 | 外观 |
-|---|---|---|
-| `blue` | 省份 + 字母 + 5 位字母或数字，末 5 位中字母最多 2 个 | 蓝底白字 |
-| `nev_small` | 省份 + 字母 + `ABCDEFGHJK` 中一位 + 字母或数字 + 4 位数字 | 白绿渐变底黑字 |
-| `nev_large` | 省份 + 字母 + 5 位数字 + `D` 或 `F` | 黄绿双拼底黑字 |
-
-省份使用 31 个大陆省级简称；机关字母和普通字母位不含 `I`、`O`。省份、机关字母、小型新能源第 3 位分别均衡抽样，同一批次号码不重复。`all` 按 40% / 45% / 15% 分配，不足整数时按最大余数法取整。程序校验号码格式，不查询省市实际发牌关系。
-
-## 效果预览
 
 ### 真实车辆场景：原图与合成图
 
@@ -149,13 +105,15 @@ outputs/replaced/
 
 ### 车牌局部：原图与合成图
 
-**左侧为原始车牌，右侧为替换号码后的合成结果。** 上三组来自 CCPD，下三组来自 ODL，涵盖蓝牌、小型新能源和大型新能源。
+**左侧为原始车牌，右侧为替换号码后的合成结果。** 上三组来自 [CCPD](https://github.com/detectRecog/CCPD)，下三组来自 ODL，涵盖蓝牌、小型新能源和大型新能源。
 
 ![真实车牌原图与合成结果拼接对比](assets/readme/source_comparison.jpg)
 
 ### 多省份合成样例
 
 ![多省份真实底图车牌合成结果拼图](assets/readme/provinces.jpg)
+
+</details>
 
 ## 模型与许可
 
@@ -169,4 +127,6 @@ outputs/replaced/
 
 自有源码采用 [Apache-2.0](LICENSE)，第三方归属见 [NOTICE](NOTICE)。使用和再分发模型需遵循各自许可，YOLO 的 AGPL 对应源码要求仍然适用。
 
-公开文件检查：`python tools/check_public.py`。
+演示字库 [RCG Demo](examples/fonts/OFL.txt) 是 [Noto Sans CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Sans) 的改名子集，按 SIL OFL 1.1 分发。专用字体不随仓库提供。历史对照图含原车牌，来源图片的使用范围以原数据提供方条款为准。示例输入为合成图片。
+
+[开发与测试](docs/faq.md#开发与测试) · [版本记录](CHANGELOG.md)

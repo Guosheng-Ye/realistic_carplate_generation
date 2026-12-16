@@ -86,6 +86,13 @@ def estimate_ink_blur(face, clean, core, colour):
     # For a Gaussian step edge, maximum normalized slope is 1/(sqrt(2*pi)*sigma).
     return float(np.clip(0.39894228 / np.percentile(edges, 65), 0.45, 4.0))
 
+def has_yellow_panel(face):
+    """Look for the yellow province panel on a rectified 480 × 140 NEV plate."""
+    hsv = cv2.cvtColor(face[12:128, 8:134], cv2.COLOR_BGR2HSV)
+    yellow = cv2.inRange(hsv, (13, 60, 55), (38, 255, 255))
+    return np.mean(yellow > 0) > .25
+
+
 def recolour_large_nev(clean):
     """Yellow left panel with measured illumination; preserve rim, bolts and marker."""
     height, width = clean.shape[:2]
@@ -180,7 +187,7 @@ def edit_plate(original, quad, sample, renderer, seed):
     result[y0:y1, x0:x1] = np.rint(roi * (1 - weights[:, :, None]) + warped * weights[:, :, None]).astype(np.uint8)
     changed = np.any(result != original, axis=2)
     base.require(not np.any(changed & (quad_mask == 0)), "车牌之外出现像素变化")
-    audit = {"outside_plate_changed_pixels": 0, "changed_pixels": int(changed.sum()),
+    audit = {"render_mode": "material", "outside_plate_changed_pixels": 0, "changed_pixels": int(changed.sum()),
              "plate_pixels": int(np.count_nonzero(quad_mask)), "quad_unchanged": True,
              "ink_blur_sigma_face": round(sigma, 4), "source_ink_sigma_face": round(source_sigma, 4),
              "source_native_plate_height": round(float(native_height), 2),

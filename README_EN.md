@@ -1,0 +1,74 @@
+# Realistic Carplate Generation
+
+[简体中文](README.md) · [Examples](examples/README.md) · [Releases](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases) · [Changelog](CHANGELOG.md)
+
+Generate front-facing Chinese license plates or replace numbers in photographs while preserving perspective, lighting and surface texture. The CPU pipeline exports full images, UTF-8 labels, four corners and rectified OCR crops.
+
+| Blue | Small new-energy vehicle | Large new-energy vehicle |
+|:---:|:---:|:---:|
+| ![Blue](assets/readme/scene_comparison_blue_01.jpg) | ![Small NEV](assets/readme/scene_comparison_nev_small_01.jpg) | ![Large NEV](assets/readme/scene_comparison_nev_large_01.jpg) |
+
+Each comparison shows the source on the left and the replacement on the right. The historical samples use dedicated plate fonts. The included [demo](examples/overview.jpg) uses a small open font with different letter shapes.
+
+## Run the examples
+
+Tested on Ubuntu 24.04 x86_64 with Python 3.12. No GPU is required. The source checkout includes the ONNX models and synthetic inputs.
+
+```bash
+git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git
+cd realistic_carplate_generation
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e '.[detection]'
+
+python run.py --config examples/render.json
+python run.py --config examples/replace.json
+python run.py --config examples/replace_multi.json
+```
+
+| Example | Result | Inspect |
+|---|---|---|
+| `render` | Five front views covering all three plate types | `outputs/render/images/` and `labels.jsonl` |
+| `replace` | Five images and five crops from two synthetic inputs using automatic detection | Open `outputs/replace/review/index.html` and click a comparison to see the full frame |
+| `replace_multi` | Two images and four crops from a two-plate scene with supplied corners | `outputs/replace_multi/annotations.jsonl` |
+
+Use a new, empty output directory for another run. For rendering only, `python -m pip install -e .` is enough. An independently built wheel needs external model assets for detection. Set `RCG_ASSETS_DIR` to the absolute path of the checkout's `assets` directory.
+
+## Use your images
+
+1. Run `mkdir -p input assets/fonts` and `cp config.json config.local.json` in the project root.
+2. Add JPG, JPEG or PNG files under `input/`. Choose clear, upright plates at least 32 pixels high.
+3. Set `fonts.han` and `fonts.latin` to your licensed fonts. For a trial, both can point to `examples/fonts/RCGDemo.otf`. Paths in the config are relative to that file.
+4. Set `plate_type`, `count`, `output` and `"generate_report": true`. Run `python run.py`. To continue an interrupted replacement job, keep the original inputs and settings and set `"resume": true`.
+
+Use `blue` for blue source plates and `nev_small` or `nev_large` for green ones. `all` allocates 40%, 45% and 15% respectively. For small NEV targets a detected yellow left panel triggers a full redraw. Check colors under glare. `render_mode` accepts `material` or `full`. PNG preserves decoded pixels outside the edited polygons. JPEG recompresses the image.
+
+### Supply your own corners
+
+Set `input` to a UTF-8 JSONL file. Paths in `background` are relative to the JSONL file. Use **bottom right, bottom left, top left, top right** in encoded image pixels before EXIF rotation. Reorder clockwise top-left-first data with indices `[2,3,0,1]`.
+
+```json
+{"background":"photo.jpg","quad":[[240,80],[40,80],[40,30],[240,30]],"colour":"blue"}
+```
+
+See the [multi-plate example](examples/two-plates.jsonl). The default replaces one matching plate per image. Set `targets` to `all` to process all qualified matching plates. Missed or filtered plates may remain visible and unlabelled.
+
+### Read OCR data
+
+```python
+import json
+from pathlib import Path
+from PIL import Image
+
+labels = Path("outputs/replace/crops/labels.jsonl")
+with labels.open(encoding="utf-8") as stream:
+    row = json.loads(next(stream))
+with Image.open(labels.parent / row["image"]) as image:
+    print(row["text"], row["plate_type"], image.size)
+```
+
+Use `annotations.jsonl` for full-frame data and `crops/labels.jsonl` for rectified crops. Group images derived from the same background, vehicle or sequence into the same training or validation split. Inspect full images before training. File checks do not measure OCR accuracy. Output metadata may contain absolute paths and review images show original numbers.
+
+## Licenses
+
+Project code uses [Apache-2.0](LICENSE). HyperLPR and E3 weights use Apache-2.0, while the optional YOLO26n weights use [AGPL-3.0](assets/models/yolo/LICENSE.AGPL-3.0.txt). See [model details](assets/models/provenance.json) and [NOTICE](NOTICE). The demo font is a renamed subset of Noto Sans CJK SC under [SIL OFL 1.1](examples/fonts/OFL.txt). Dedicated plate fonts are not included. Historical photo comparisons retain original numbers and source terms.

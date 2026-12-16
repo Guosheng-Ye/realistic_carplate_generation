@@ -26,6 +26,7 @@ def validate(root, cfg):
         labels = read_jsonl(root / 'labels.jsonl')
         require(len(labels) == plan['image_count'] and all(set(r) == {'image', 'text', 'plate_type', 'quad', 'background'} for r in labels), '单牌五字段标签错误')
     samples, uses, checked_sources, crop_count, operations, counts = [], Counter(), set(), 0, Counter(), Counter()
+    redraws = 0
     for i, (ann, audit, job) in enumerate(zip(annotations, audits, plan['jobs'])):
         record = sources[job['source_id']]
         require(ann['image'] == job['image'] == audit['output']['path'], '图片路径与计划不一致')
@@ -41,6 +42,7 @@ def validate(root, cfg):
         union = np.zeros(image.shape[:2], np.uint8)
         require(len(job['plates']) == len(audit['audit']['plates']), '逐牌审计数量不正确')
         for target, entry in zip(job['plates'], audit['audit']['plates']):
+            redraws += entry.get('redraw_reason') == 'yellow_panel_to_small_nev'
             require(entry['text'] == target['text'] and entry['seed'] == target['seed'], '逐牌审计与计划不一致')
             q = validate_quad(target['quad'], record['width'], record['height'], cfg['min_plate_height'])
             require(any(p['quad'] == target['quad'] and p['colour'] == target['colour'] for p in record['plates']), '四角不是合格来源四角')
@@ -79,7 +81,7 @@ def validate(root, cfg):
         maximum = cfg['reuse_blue'] if any(t['colour'] == 'blue' for t in targets) else cfg['reuse_green']
         require(maximum == 'auto' or count <= int(maximum), '底图复用超出限制')
     summary = dict(status='complete_engineering_validated', image_count=len(annotations), plate_count=len(samples),
-        crop_count=crop_count, distributions=stats, unique_backgrounds=len(uses),
+        crop_count=crop_count, distributions=stats, unique_backgrounds=len(uses), yellow_panel_redraws=redraws,
         background_reuse_histogram=dict(Counter(uses.values())), augmentation_families=dict(operations),
         augmentation_count_histogram=dict(counts), outside_before_encoding_changed_pixels=0,
         png_saved_outside_changed_pixels=0 if cfg['format'] == 'png' else None,

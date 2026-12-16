@@ -27,13 +27,17 @@ def qualify(image, proposal, cfg):
     face, _, _ = rectify(image, q, 'green')
     colour = proposal.get('colour') or infer_colour(face)
     require(colour in ('blue', 'green'), '无效颜色类别')
-    face, _, _ = rectify(image, q, colour)
-    clean, _, core = material.erase_old_letters(face, colour)
-    rows = np.flatnonzero(np.count_nonzero(core, axis=1) >= max(5, face.shape[1] * .018))
-    require(len(rows) >= 35, '无法确定旧字符高度')
+    ink_sigma = None
+    if cfg.get('render_mode', 'material') == 'material':
+        if colour == 'blue':
+            face, _, _ = rectify(image, q, colour)
+        clean, _, core = material.erase_old_letters(face, colour)
+        rows = np.flatnonzero(np.count_nonzero(core, axis=1) >= max(5, face.shape[1] * .018))
+        require(len(rows) >= 35, '无法确定旧字符高度')
+        ink_sigma = material.estimate_ink_blur(face, clean, core, colour)
     return dict(quad=q.tolist(), colour=colour, native_height=native_height(q),
                 confidence=proposal.get('confidence', 1), quad_origin=proposal.get('quad_origin', 'imported_not_verified'),
-                source_ink_sigma=material.estimate_ink_blur(face, clean, core, colour),
+                source_ink_sigma=ink_sigma,
                 **({'ocr': proposal['ocr']} if 'ocr' in proposal else {}))
 
 
@@ -59,7 +63,8 @@ def import_tasks(input_path, cfg, source_type):
             if 'root' in row:
                 p = source_path(row, roots); alias, relative = row['root'], row['path']
             else:
-                p = Path(row['background']).resolve(); alias = 'import_' + hashlib.sha256(str(p.parent).encode()).hexdigest()[:12]
+                p = (path.parent / Path(row['background']).expanduser()).resolve()
+                alias = 'import_' + hashlib.sha256(str(p.parent).encode()).hexdigest()[:12]
                 roots[alias] = str(p.parent); relative = p.name
             proposals = row['plates'] if 'plates' in row else [dict(quad=row['quad'], colour=row.get('colour'),
                 confidence=row.get('confidence', 1), quad_origin=row.get('quad_origin', 'imported_not_verified'))]
@@ -67,6 +72,7 @@ def import_tasks(input_path, cfg, source_type):
         return roots, tasks
     if path.is_dir():
         paths = sorted(p for p in path.rglob('*') if p.is_file() and p.suffix.lower() in ('.jpg', '.jpeg', '.png'))
+        require(paths, f'{path} 中没有 JPG、JPEG 或 PNG 图片。请放入照片，或改用 mode=render')
         roots = dict(cfg.get('roots', {})); roots['input'] = str(path)
         relative = lambda p:p.relative_to(path).as_posix()
     elif path.suffix.lower() in ('.jpg', '.jpeg', '.png'):
@@ -134,7 +140,9 @@ def prepare(input_path, output, cfg, source_type='auto', ocr=False):
                rejection_reasons=dict(Counter(r['reason'] for r in rejects)), rejections=rejects,
                source_image_count=len(tasks), qualified_image_count=len(records),
                heldout_sha256=sorted(frozen), **separation_status(cfg, locations), detection_completeness='all_qualified_detected_targets_only_not_recall_or_human_GT')
-    require(bool(records), f'没有合格底图: {doc["rejection_reasons"]}')
+    if not records:
+        reasons = '、'.join(f'{reason} ({n})' for reason, n in doc['rejection_reasons'].items())
+        raise ValueError(f'没有合格底图，已读取 {len(tasks)} 张。{reasons or "请检查输入列表是否为空"}')
     if output:write_json(output, doc)
     return doc
 

@@ -12,11 +12,9 @@ import zipfile
 from unittest.mock import patch
 
 from realistic_carplate_generation import common
-from pipeline_fixture import require_test_fonts
+from pipeline_fixture import DEMO_FONT
 
 REPO = Path(__file__).resolve().parents[1]
-LOCAL_FONTS = {'assets_dir': str(REPO / 'assets'),
-               'fonts': {'han': 'fonts/preview.ttc', 'latin': 'fonts/plate_latin.ttf'}}
 
 
 def install_test_wheel(test, tmp):
@@ -126,14 +124,13 @@ print('wheel_without_fonts_passed')
             self.assertIn('wheel_without_fonts_passed', result.stdout)
 
     def test_isolated_wheel_has_canonical_defaults_and_optional_detection(self):
-        require_test_fonts(LOCAL_FONTS)
         with tempfile.TemporaryDirectory() as tmp:
             tmp = Path(tmp)
             installed = install_test_wheel(self, tmp)
             external = tmp / 'user_assets/fonts'
             external.mkdir(parents=True)
             for name in ('preview.ttc', 'plate_latin.ttf'):
-                shutil.copy(REPO / 'assets/fonts' / name, external / name)
+                shutil.copy(DEMO_FONT, external / name)
             probe = '''
 import importlib.metadata as md, json
 from pathlib import Path
@@ -218,13 +215,12 @@ class SelectiveResourceTests(unittest.TestCase):
 
     def test_renderer_explicit_fonts_identity_relocation_and_cached_tamper(self):
         from realistic_carplate_generation import rendering
-        require_test_fonts(LOCAL_FONTS)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             assets = root / 'assets'
             (assets / 'fonts').mkdir(parents=True)
             for name in ('preview.ttc', 'plate_latin.ttf'):
-                shutil.copy(REPO / 'assets/fonts' / name, assets / 'fonts' / name)
+                shutil.copy(DEMO_FONT, assets / 'fonts' / name)
             cfg = common.load_config()
             cfg.update(assets_dir=str(assets))
             cfg['fonts']['han'] = 'fonts/preview.ttc'  # Explicit test font, not a production fallback.

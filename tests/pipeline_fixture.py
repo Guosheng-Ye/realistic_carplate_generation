@@ -1,24 +1,18 @@
 """Private procedural pipeline input; never a detector/OCR benchmark."""
 from pathlib import Path
-import unittest
 
 import cv2
 import numpy as np
 
-from realistic_carplate_generation.common import asset_path, sha256, write_json
+from realistic_carplate_generation.common import sha256, write_json
 from realistic_carplate_generation.rendering import encode, render_plate
 
 
-def require_test_fonts(cfg, roles=('han', 'latin')):
-    for role in roles:
-        spec = cfg['fonts'][role]
-        path = spec if isinstance(spec, str) else spec['path']
-        if not asset_path(path, cfg).is_file():
-            raise unittest.SkipTest('Local test font missing: ' + path + '; see README font setup')
+DEMO_FONT = Path(__file__).resolve().parents[1] / 'examples/fonts/RCGDemo.otf'
+DEMO_FONTS = dict.fromkeys(('han', 'latin', 'preview'), str(DEMO_FONT))
 
 
 def make_fixture(root, cfg):
-    require_test_fonts(cfg)
     root = Path(root)
     root.mkdir(parents=True)
     records = []

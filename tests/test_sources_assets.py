@@ -26,13 +26,13 @@ class SourcesAssetsTests(unittest.TestCase):
             sources.check_source_separation(row, roots, set(), (set(), set(), 0))
 
     def test_unconfigured_holdout_is_reported_not_verified_end_to_end(self):
-        from pipeline_fixture import make_fixture
+        from pipeline_fixture import make_fixture, DEMO_FONTS
         from realistic_carplate_generation.common import load_config
         from realistic_carplate_generation.planner import build_plan
         from realistic_carplate_generation.pipeline import generate
         cfg = load_config(); cfg.update(format='png', reuse_blue='auto', heldout_registry=None,
             heldout_fingerprints=None, generate_report=False)
-        cfg['fonts'] = {'han': 'fonts/preview.ttc', 'latin': 'fonts/plate_latin.ttf'}
+        cfg['fonts'] = DEMO_FONTS.copy()
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp); make_fixture(root / 'sources', cfg)
             index = sources.prepare(root / 'sources/index.json', None, cfg, 'manifest')

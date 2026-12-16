@@ -1,0 +1,17 @@
+{
+  "mode": "replace",
+  "output": "../outputs/replace",
+  "count": 5,
+  "plate_type": "all",
+  "seed": 42,
+  "format": "png",
+  "fonts": {
+    "han": "fonts/RCGDemo.otf",
+    "latin": "fonts/RCGDemo.otf",
+    "preview": "fonts/RCGDemo.otf"
+  },
+  "input": "input",
+  "generate_report": true,
+  "augment": false,
+  "export_crops": true
+}

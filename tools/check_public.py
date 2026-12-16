@@ -37,6 +37,8 @@ def scan_bytes(name, data):
                     findings.append({'file': name, 'kind': 'image_exif', 'count': 1})
                 if any(picture.info.get(k) for k in ('xmp', 'XML:com.adobe.xmp', 'comment', 'photoshop')):
                     findings.append({'file': name, 'kind': 'image_extra_metadata', 'count': 1})
+            # Reading PNG EXIF may advance the stream beyond the image header.
+            with Image.open(io.BytesIO(data)) as picture:
                 picture.verify()
         except (OSError, ValueError) as exc:
             raise ValueError('Cannot inspect public image: ' + name) from exc

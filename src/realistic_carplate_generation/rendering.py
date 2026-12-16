@@ -35,7 +35,7 @@ def render_asset_check(cfg=None):
                 relative.append(name)
                 logical[role] = 'assets/' + name
                 continue
-            require(path.is_file(), f'字体缺失: {role}')
+            require(path.is_file(), f'字体缺失: {role} ({path})，请配置 fonts.{role} 或试用 examples/render.json')
             digest = sha256(path)
             name = 'fonts/sha256/' + digest
             external.append({'path': name, 'bytes': path.stat().st_size, 'sha256': digest})
@@ -112,8 +112,14 @@ def render_job(record, job, roots, cfg):
         validate_quad(q, result.shape[1], result.shape[0], cfg.get('min_plate_height', 0))
         mask = polygon_mask(result.shape, q)
         require(not np.any((mask > 0) & (union > 0)), '替换目标重叠')
-        if cfg['render_mode'] == 'material':result, mask, audit = material.edit_plate(result, q, sample, renderer(cfg), seed)
-        else:result, mask, audit = full_replace(result, q, sample, seed, cfg)
+        redraw = (cfg['render_mode'] == 'material' and sample.plate_type == 'nev_small'
+                  and material.has_yellow_panel(rectify(original, q, 'green')[0]))
+        if cfg['render_mode'] == 'full' or redraw:
+            result, mask, audit = full_replace(result, q, sample, seed, cfg)
+            if redraw:
+                audit['redraw_reason'] = 'yellow_panel_to_small_nev'
+        else:
+            result, mask, audit = material.edit_plate(result, q, sample, renderer(cfg), seed)
         if cfg['augment']:
             result, aug = augment_plate(result, q, seed + 17, mask)
         else:aug = dict(operations=[], local_jpeg_quality=None, outside_plate_before_export_changed_pixels=0)

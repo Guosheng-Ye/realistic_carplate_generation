@@ -14,9 +14,15 @@ dependencies = ["numpy==1.26.4", "Pillow==10.2.0", "opencv-python==4.11.0.86", "
 
 [project.optional-dependencies]
 detection = ["onnxruntime==1.29.0"]
+dev = ["setuptools>=77", "wheel"]
 
 [project.scripts]
 rcg = "realistic_carplate_generation.cli:main"
+
+[project.urls]
+Source = "https://github.com/Guosheng-Ye/realistic_carplate_generation"
+Issues = "https://github.com/Guosheng-Ye/realistic_carplate_generation/issues"
+Changelog = "https://github.com/Guosheng-Ye/realistic_carplate_generation/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]

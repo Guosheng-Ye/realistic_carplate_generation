@@ -1,5 +1,6 @@
 """Public Python interface. All arrays are OpenCV BGR, all quads BR/BL/TL/TR."""
-from .common import load_config as configuration
+from .common import load_config
+from .jobs import load_settings, engine_settings
 from .sources import prepare as _prepare
 from .planner import build_plan as _plan
 from .pipeline import generate as _generate
@@ -7,6 +8,11 @@ from .geometry import rectify
 from .rendering import render_plate as _render
 from .validation import validate
 from .reporting import report
+
+
+def configuration(path=None, roots=()):
+    """Resolve paths in a JSON job file exactly like run.py."""
+    return engine_settings(load_settings(path, roots)) if path else load_config(roots=roots)
 
 
 def prepare(input_path, output=None, cfg=None, source_type='auto', ocr=False):

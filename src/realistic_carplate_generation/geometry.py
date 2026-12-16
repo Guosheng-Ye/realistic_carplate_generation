@@ -9,6 +9,9 @@ def validate_quad(quad, width, height, min_height=0):
     q = np.asarray(quad, np.float32)
     require(q.shape == (4, 2) and np.isfinite(q).all(), '四角必须为有限的 4×2 数组')
     require(cv2.isContourConvex(q) and cv2.contourArea(q, oriented=True) > 4, '四角非凸或顺序错误')
+    # A half-turn keeps winding and aspect ratio intact but pastes upside down.
+    require(q[:2, 1].sum() > q[2:, 1].sum() and q[[0, 3], 0].sum() > q[[1, 2], 0].sum(),
+            '请按右下、左下、左上、右上提供四角。左上起点的顺时针标注请按 [2,3,0,1] 重排，并核对 EXIF 方向')
     require(bool((q.min(0) >= 0).all() and (q.max(0) <= (width - 1, height - 1)).all()), '四角越界')
     a, b = np.linalg.norm(q[0] - q[3]), np.linalg.norm(q[1] - q[2])
     c, d = np.linalg.norm(q[0] - q[1]), np.linalg.norm(q[2] - q[3])

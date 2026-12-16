@@ -42,7 +42,10 @@ def build_plan(index, count, cfg, targets='single', target_id=None):
         require(cap > 0, '底图复用次数必须为正整数或 auto')
         rows[record['id']] = dict(record=record, plates=plates, cap=cap)
         groups[blue, green].append(record['id'])
-    require(bool(groups), '无可用目标')
+    if not groups:
+        colours = Counter(p['colour'] for row in records for p in row['plates'])
+        raise ValueError(f"没有符合 {kind} 的目标。合格蓝牌 {colours['blue']} 块，绿牌 {colours['green']} 块。"
+                         "请切换 plate_type 或补充对应颜色的底图")
     keys = sorted(groups); capacities = [sum(rows[i]['cap'] for i in groups[k]) for k in keys]
     total_capacity = sum(capacities)
     require(total_capacity >= count, f'底图容量不足: 需 {count} 张图片，可用上限 {total_capacity}')
@@ -65,7 +68,12 @@ def build_plan(index, count, cfg, targets='single', target_id=None):
             p = sum((b + g) * int(candidate[i]) for i, (b, g) in enumerate(keys))
             if found is None or (p, tuple(candidate)) < (found[0], tuple(found[1])):found = p, candidate
     quota = '40/45/15 配额' if kind == 'all' else f'{kind} 牌型'
-    require(found is not None, f'未找到满足 {quota}和复用限制的计划；蓝/绿组合容量={dict(zip(map(str,keys),capacities))}')
+    if found is None:
+        need = ''
+        if targets == 'single':
+            b, small, large = apportion(count, weights)
+            need = f'需要蓝牌 {b} 块、绿牌 {small + large} 块。'
+        raise ValueError(f'未找到满足 {quota} 和复用限制的计划。{need}请补充底图、调整复用次数或选择单一牌型')
     plate_count, allocation = found
     chosen, uses = [], Counter()
     for key, amount in zip(keys, allocation):

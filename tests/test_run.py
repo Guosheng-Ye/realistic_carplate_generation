@@ -139,10 +139,10 @@ class RunTests(unittest.TestCase):
             self.assertIn('完成', output.getvalue())
 
     def test_real_single_type_replace_validates_and_resumes(self):
-        from pipeline_fixture import make_fixture
+        from pipeline_fixture import make_fixture, DEMO_FONTS
         from realistic_carplate_generation.common import load_config, read_json, sha256
         cfg = load_config()
-        cfg['fonts'] = {'han': 'fonts/preview.ttc', 'latin': 'fonts/plate_latin.ttf'}
+        cfg['fonts'] = DEMO_FONTS.copy()
         with tempfile.TemporaryDirectory() as tmp:
             base = Path(tmp)
             make_fixture(base / 'input', cfg)
@@ -150,8 +150,7 @@ class RunTests(unittest.TestCase):
             config.write_text(json.dumps({'mode': 'replace', 'input': 'input/index.json',
                 'output': 'result', 'count': 3, 'plate_type': 'blue', 'workers': 1,
                 'format': 'png', 'augment': False,
-                'fonts': {'han': str(REPO / 'assets/fonts/preview.ttc'),
-                          'latin': str(REPO / 'assets/fonts/plate_latin.ttf')}}))
+                'fonts': DEMO_FONTS}))
             import contextlib
             import io
             module = runner(); settings = module.load_settings(config)

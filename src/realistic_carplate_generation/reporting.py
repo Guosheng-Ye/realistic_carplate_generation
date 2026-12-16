@@ -1,5 +1,6 @@
 """Self-contained static HTML review with real source/output/crop comparisons."""
 import html
+import json
 from pathlib import Path
 
 import cv2
@@ -47,7 +48,10 @@ def report(root, cfg):
         draw.text((6, 4), source_label, font=font, fill='black')
         draw.text((510, 4), target_label, font=font, fill='black')
         path = out / f'{i + 1:06d}.jpg'; canvas.save(path, quality=96, subsampling=0)
-        pieces.append(f'<figure><figcaption>{html.escape(plate["text"])} — {html.escape(ann["image"])}</figcaption><a href="../{html.escape(ann["image"],quote=True)}"><img src="{path.name}" loading="lazy"></a></figure>')
+        title = html.escape(plate['text'])
+        link = html.escape(ann['image'], quote=True)
+        pieces.append(f'<figure><figcaption><strong>{title}</strong> · {link}</figcaption>'
+                      f'<a href="../{link}"><img src="{path.name}" alt="原牌与合成牌 {title}" loading="lazy"></a></figure>')
         gallery.append(dict(image=ann['image'], text=plate['text'], plate_type=plate['plate_type'], preview=path.name))
     if chosen:
         sheet = Image.new('RGB', (1000, 174 * min(6, len(chosen))), '#eeeeee')
@@ -55,9 +59,24 @@ def report(root, cfg):
             with Image.open(out / f'{i + 1:06d}.jpg') as im:sheet.paste(im, (0, i * 174))
         sheet.save(out / 'overview.jpg', quality=96, subsampling=0)
     summary = read_json(root / 'summary.json')
-    page = '<!doctype html><html lang="zh"><meta charset="utf-8"><title>车牌替换校验与审图</title><style>body{max-width:1100px;margin:24px auto;font-family:sans-serif;background:#f3f4f6}pre{white-space:pre-wrap}img{max-width:100%}figure{margin:20px 0;background:white;padding:12px}</style><h1>车牌替换校验与审图</h1><p>左侧原牌、右侧合成牌。点击对照图可打开整张合成图。自动检测四角和 OCR 回读均不是人工真值。</p><p>工程校验与视觉接受分开记录；JPG 的牌外像素可能存在编码差异。</p><pre>' + html.escape(__import__('json').dumps(summary, ensure_ascii=False, indent=2)) + '</pre>' + ''.join(pieces) + '</html>'
-    if font_status == 'ascii_fallback':
-        page = page.replace('</h1>', '</h1><p>Preview font unavailable; thumbnail labels use ASCII identifiers. Unicode labels remain below.</p>', 1)
+    note = ('<p>Preview font unavailable, thumbnail labels use ASCII identifiers. Unicode labels appear below.</p>'
+            if font_status == 'ascii_fallback' else '')
+    stats = html.escape(json.dumps(summary, ensure_ascii=False, indent=2))
+    page = f"""<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>车牌替换审图</title>
+<style>
+body{{max-width:1040px;margin:24px auto;padding:0 16px;font:16px/1.6 system-ui,sans-serif;background:#f1f5f7;color:#183445}}
+pre{{white-space:pre-wrap;overflow-wrap:anywhere}}img{{width:100%;display:block}}
+figure,details{{margin:18px 0;background:white;padding:16px;border-radius:10px}}
+figcaption{{margin-bottom:8px}}summary{{cursor:pointer}}strong{{color:#086764}}
+</style></head><body>
+<h1>车牌替换审图</h1>
+<p>按省份和牌型抽取 {len(chosen)} 个样本。左侧为原牌，右侧为合成牌。点击对照图查看整图。</p>
+<p>请核对方向、底色、残留字符和漏标。检测和 OCR 结果仍需人工复核。JPG 重编码可能改变牌外像素。</p>
+{note}{''.join(pieces)}
+<details><summary>生成统计与检查结果</summary><pre>{stats}</pre></details>
+</body></html>"""
     atomic_bytes(out / 'index.html', page.encode('utf-8'))
     write_json(out / 'samples.json', gallery)
     return dict(review_html=str(out / 'index.html'), reviewed_sample_count=len(chosen),
