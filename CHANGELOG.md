@@ -1,5 +1,11 @@
 # 更新记录
 
+## v1.2.2 · 2026-12-16
+
+- 蓝牌继续使用 CN License A，小型和大型新能源改用 RCG NEV，分别排布省份简称、字母和数字。[查看三类车牌](examples/README.md#正面车牌)
+- 正面生成和照片替换共用字位。调整清字范围，减少旧数字底横残留，保留渐变绿牌的侧边框。
+- 新增可选的 [`fonts.nev`](docs/configuration.md#字体)。旧配置省略该字段时，新能源牌沿用 `fonts.han` 和 `fonts.latin`。
+
 ## v1.2.1 · 2026-12-16
 
 - 四个示例和根目录配置改用 [CN License A](https://eric.swiftzer.net/fonts/cn-license/) 绘制省份简称、字母和数字。已更新合成底图、[正面车牌](examples/README.md#正面车牌)和[号码替换预览](examples/overview.jpg)。

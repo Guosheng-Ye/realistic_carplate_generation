@@ -7,6 +7,7 @@
   "fonts": {
     "han": "examples/fonts/CNLicense-A.otf",
     "latin": "examples/fonts/CNLicense-A.otf",
+    "nev": "examples/fonts/RCG-NEV.otf",
     "preview": "examples/fonts/RCGDemo.otf"
   },
   "format": "png",

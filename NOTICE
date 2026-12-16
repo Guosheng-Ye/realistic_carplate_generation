@@ -26,8 +26,15 @@ The following fonts are distributed under the SIL Open Font License 1.1.
 See examples/fonts/OFL.txt for copyright notices and the full license.
 
 - CN License A, Copyright (c) 2016 by Eric Li. All rights reserved.
-  The original font file is used for plate text in the examples.
+  The original font file is used for blue plates in the examples.
   https://eric.swiftzer.net/fonts/cn-license/
 - RCG Demo, a renamed subset of Noto Sans CJK SC Regular 2.004,
   Copyright 2014-2021 Adobe. Used for captions in the review gallery.
   https://github.com/notofonts/noto-cjk/tree/main/Sans
+
+RCG NEV is distributed under the MIT license in examples/fonts/MIT-NEV.txt.
+Its outlines were vectorized from leijd's green_*.jpg glyphs for Chinese
+new-energy vehicle plates using Potrace and fontTools.
+Copyright (c) 2020 leijd
+Copyright (c) 2026 Realistic Carplate Generation contributors (vector conversion)
+https://github.com/Pengfei8324/chinese_license_plate_generator/tree/df4757f99e63d7180a59d6c2633f466a339b500b/font_model

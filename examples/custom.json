@@ -14,6 +14,7 @@
   "fonts": {
     "han": "fonts/CNLicense-A.otf",
     "latin": "fonts/CNLicense-A.otf",
+    "nev": "fonts/RCG-NEV.otf",
     "preview": "fonts/RCGDemo.otf"
   },
   "generate_report": true

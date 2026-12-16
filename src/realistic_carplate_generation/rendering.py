@@ -22,9 +22,9 @@ def _font_settings(cfg=None):
 
 
 def render_asset_check(cfg=None):
-    """Fingerprint the two plate fonts; report previews and models are independent."""
+    """Fingerprint plate fonts independently of report captions and models."""
     fonts = _font_settings(cfg)
-    roles = ['han', 'latin']
+    roles = [role for role in ('han', 'latin', 'nev') if role in fonts]
     relative, external, logical = [], [], {}
     for role in roles:
         value = fonts[role]['path']
@@ -52,25 +52,30 @@ def render_asset_check(cfg=None):
 
 
 @lru_cache(maxsize=8)
-def _renderer(han, latin, content_identity):
+def _renderers(han, latin, content_identity, nev=None):
     base.validate_font(han, base.PROVINCES); base.validate_font(latin, base.LETTERS + base.DIGITS)
-    return base.PlateRenderer(han, latin)
+    standard = base.PlateRenderer(han, latin)
+    if nev is None:
+        return standard, standard
+    base.validate_font(nev, base.PROVINCES + base.LETTERS + base.DIGITS)
+    return standard, base.PlateRenderer(nev, nev)
 
 
-def renderer(cfg=None):
+def renderer(cfg=None, plate_type='blue'):
     # Check before the cache lookup: a cached renderer must not conceal changed files.
     identity = render_asset_check(cfg)
     fonts = _font_settings(cfg)
-    specs = [base.FontSpec(str(font_path(fonts[role]['path'], cfg)), int(fonts[role].get('index', 0)), True)
-             for role in ('han', 'latin')]
+    specs = {role: base.FontSpec(str(font_path(fonts[role]['path'], cfg)), int(fonts[role].get('index', 0)), True)
+             for role in identity['fonts']}
     try:
-        return _renderer(*specs, tuple(row['sha256'] for row in identity['files']))
+        standard, nev = _renderers(**specs, content_identity=tuple(row['sha256'] for row in identity['files']))
+        return nev if plate_type in ('nev_small', 'nev_large') else standard
     except OSError as exc:
         raise ValueError(f'字体无法加载，请检查 fonts 配置: {exc}') from exc
 
 
 def render_plate(text, plate_type, seed=20261023, cfg=None):
-    image = renderer(cfg).render(base.Sample(text, plate_type), random.Random(seed))
+    image = renderer(cfg, plate_type).render(base.Sample(text, plate_type), random.Random(seed))
     if cfg and cfg.get('augment'):
         h, w = image.shape[:2]
         quad = [[w - 1, h - 1], [0, h - 1], [0, 0], [w - 1, 0]]
@@ -79,7 +84,7 @@ def render_plate(text, plate_type, seed=20261023, cfg=None):
 
 
 def full_replace(image, quad, sample, seed, cfg=None):
-    face = renderer(cfg).render(sample, random.Random(seed))
+    face = renderer(cfg, sample.plate_type).render(sample, random.Random(seed))
     q = np.asarray(quad, np.float32)
     x, y = np.floor(q.min(0)).astype(int)
     r, b = np.ceil(q.max(0)).astype(int) + 1
@@ -124,7 +129,7 @@ def render_job(record, job, roots, cfg):
             if redraw:
                 audit['redraw_reason'] = 'yellow_panel_to_small_nev'
         else:
-            result, mask, audit = material.edit_plate(result, q, sample, renderer(cfg), seed)
+            result, mask, audit = material.edit_plate(result, q, sample, renderer(cfg, sample.plate_type), seed)
         if cfg['augment']:
             result, aug = augment_plate(result, q, seed + 17, mask, cfg)
         else:aug = dict(operations=[], local_jpeg_quality=None, outside_plate_before_export_changed_pixels=0)

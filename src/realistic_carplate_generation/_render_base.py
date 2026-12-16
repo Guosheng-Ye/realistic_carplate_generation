@@ -61,6 +61,17 @@ def validate_font(spec, characters):
         require(mask.getbbox() is not None and (mask.size, bytes(mask)) != missing_signature,
                 f"字体 {spec.path} 不含字符 {char}")
 
+def letter_slots(plate_type, scale=1):
+    """Left edges and widths shared by front views and rectified replacements.
+
+    GA 36-2018, figures 1, 7 and 8. Round only after scaling the half-mm margins.
+    """
+    if plate_type == "blue":
+        return [(x * scale, 45 * scale) for x in (15, 72, 151, 208, 265, 322, 379)]
+    starts = (15.5, 69.5, 161.5, 213.5, 265.5, 317.5, 369.5, 421.5)
+    return [(round(x * scale), (45 if i == 0 else 43) * scale) for i, x in enumerate(starts)]
+
+
 class PlateRenderer:
     SCALE = 2
 
@@ -94,8 +105,7 @@ class PlateRenderer:
         if sample.plate_type == "blue":
             rgb = np.full((height * scale, width * scale, 3), (12, 65, 164), np.uint8)
             ink, border = (248, 248, 244), (235, 239, 240)
-            xs, char_width = (18, 76, 157, 210, 263, 316, 369), 45
-            dot_x = 140
+            dot_x, radius = 134, 5
         else:
             top, bottom = np.array((238, 248, 239)), np.array((36, 178, 83))
             ramp = np.linspace(0, 1, height * scale)[:, None, None]
@@ -105,14 +115,15 @@ class PlateRenderer:
                 rgb[:] = (65, 185, 91)
                 rgb[:, :144 * scale] = (246, 205, 57)
             ink, border = (14, 22, 18), (27, 74, 39)
-            xs, char_width, dot_x = (20, 76, 151, 204, 257, 310, 363, 416), 44, 135
+            dot_x, radius = 137, 3
         image = Image.fromarray(rgb)
         draw = ImageDraw.Draw(image)
         draw.rounded_rectangle((4 * scale, 4 * scale, (width - 5) * scale, 135 * scale),
                                radius=9 * scale, outline=border, width=2 * scale)
-        for x, char in zip(xs, sample.text):
-            image.paste(ink, (x * scale, 25 * scale), self.glyph(char, char_width * scale, 90 * scale))
-        draw.ellipse(((dot_x - 3) * scale, 68 * scale, (dot_x + 3) * scale, 74 * scale), fill=ink)
+        for (x, char_width), char in zip(letter_slots(sample.plate_type, scale), sample.text):
+            image.paste(ink, (x, 25 * scale), self.glyph(char, char_width, 90 * scale))
+        draw.ellipse(((dot_x - radius) * scale, (70 - radius) * scale,
+                      (dot_x + radius) * scale - 1, (70 + radius) * scale - 1), fill=ink)
         rivet_x = (75, width - 75)
         for y in ((12, 128) if rng.random() < 0.5 else (12,)):
             for x in rivet_x:

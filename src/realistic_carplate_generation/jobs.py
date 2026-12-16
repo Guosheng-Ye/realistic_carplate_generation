@@ -63,7 +63,7 @@ def load_settings(path, roots=()):
     value = Path(cfg['assets_dir']).expanduser() if cfg.get('assets_dir') else _asset_root()
     cfg['assets_dir'] = str((value if value.is_absolute() else path.parent / value).resolve())
     supplied_fonts = raw.get('fonts', {})
-    require(not (set(supplied_fonts) - {'han', 'latin', 'preview'}), 'fonts 只支持 han、latin、preview')
+    require(not (set(supplied_fonts) - {'han', 'latin', 'nev', 'preview'}), 'fonts 只支持 han、latin、nev、preview')
     for role, value in cfg['fonts'].items():
         require(isinstance(value, (str, dict)), f'fonts.{role} 必须是路径或 path/index 对象')
         spec = {'path': value, 'index': 0} if isinstance(value, str) else dict(value)
@@ -89,7 +89,7 @@ def run_render(settings, text=None):
     output = Path(settings['output'])
     require(not output.exists() or not any(output.iterdir()), '输出目录非空，请更换 output，避免覆盖已有图片')
     cfg = engine_settings(settings)
-    renderer(cfg)  # Check both fonts before reserving the output directory.
+    renderer(cfg)  # Load the configured fonts before reserving the output directory.
     if text is None:
         samples = make_samples(settings['count'], settings['seed'], settings['plate_type'],
                                plate_mix=cfg.get('plate_mix'), provinces=cfg.get('provinces') or PROVINCES)

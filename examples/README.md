@@ -1,6 +1,6 @@
 # 车牌生成与替换示例
 
-按[首页](../README.md)安装后，在仓库根目录分别执行。源码已包含合成底图和 [CN License A 车牌字体](https://eric.swiftzer.net/fonts/cn-license/)，无需准备照片或另装字体。
+按[首页](../README.md)安装后，在仓库根目录分别执行。源码包含合成底图、蓝牌字体 CN License A 和新能源字体 RCG NEV，无需准备照片或另装字体。
 
 ```bash
 python run.py --config examples/render.json
@@ -24,10 +24,23 @@ python run.py --config examples/custom.json
 |:---:|:---:|:---:|
 | [![浙X026QH](preview/blue.png)](preview/blue.png) | [![贵ZCX2271](preview/nev_small.png)](preview/nev_small.png) | [![藏A33320F](preview/nev_large.png)](preview/nev_large.png) |
 
-三张图分别来自 `outputs/render/images/` 下的 `000003.png`、`000002.png` 和 `000005.png`。需要自己的号码时，可用 `rcg render --config examples/render.json --text 京A12345 --out outputs/my_plate`。
+三张图分别来自 `outputs/render/images/` 下的 `000003.png`、`000002.png` 和 `000005.png`。
+
+## 用相同数字对比字形
+
+| 蓝牌 · CN License A | 小型新能源 · RCG NEV |
+|:---:|:---:|
+| [![京A12345](preview/blue_digits.png)](preview/blue_digits.png) | [![京AD12345](preview/nev_digits.png)](preview/nev_digits.png) |
+
+新能源牌的数字 `1` 有底横，`2` 和 `3` 的转角也与蓝牌不同。用 `--text` 指定号码，程序自动判断牌型。
+
+```bash
+rcg render --config examples/render.json --text 京A12345 --out outputs/blue
+rcg render --config examples/render.json --text 京AD12345 --out outputs/green
+```
 
 ## 自动替换示例
 
-左侧是合成底图中的车牌，右侧是替换结果。两侧的省份简称、字母和数字均使用 CN License A。图片上方的标题使用 RCG Demo。[字体配置与更换方法](../docs/configuration.md#字体)
+左侧是合成底图中的车牌，右侧是替换结果。两侧都按牌型选择字体。图片上方的标题使用 RCG Demo。[字体配置与更换方法](../docs/configuration.md#字体)
 
 ![预期合成结果](overview.jpg)

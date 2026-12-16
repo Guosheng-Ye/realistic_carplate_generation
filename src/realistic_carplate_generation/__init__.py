@@ -1,5 +1,5 @@
 """Offline plate dataset toolkit. Arrays use BGR and quads use BR, BL, TL, TR."""
-__version__ = "1.2.1"
+__version__ = "1.2.2"
 
 from .rules import PROVINCES, LETTERS, SMALL_THIRD, valid_text
 

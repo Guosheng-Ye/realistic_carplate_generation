@@ -10,7 +10,8 @@ from realistic_carplate_generation.rendering import encode, render_plate
 
 DEMO_FONT = Path(__file__).resolve().parents[1] / 'examples/fonts/RCGDemo.otf'
 PLATE_FONT = DEMO_FONT.with_name('CNLicense-A.otf')
-DEMO_FONTS = dict(han=str(PLATE_FONT), latin=str(PLATE_FONT), preview=str(DEMO_FONT))
+NEV_FONT = DEMO_FONT.with_name('RCG-NEV.otf')
+DEMO_FONTS = dict(han=str(PLATE_FONT), latin=str(PLATE_FONT), nev=str(NEV_FONT), preview=str(DEMO_FONT))
 
 
 def make_fixture(root, cfg):

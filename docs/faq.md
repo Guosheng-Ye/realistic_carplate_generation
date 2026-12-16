@@ -2,7 +2,11 @@
 
 ### 启动时缺少 input 或字体
 
-先运行 `python run.py --config examples/render.json`。处理自己的照片时，请在仓库根目录准备 `input/`。如仍提示缺少字体，检查 `config.local.json` 是否沿用旧路径。随附的车牌字体位于 `examples/fonts/CNLicense-A.otf`，详见[字体配置](configuration.md#字体)。审图缩略图上的中文标题依赖 `fonts.preview`，缺失时页面仍会显示 UTF-8 标签。
+先运行 `python run.py --config examples/render.json`。处理自己的照片时，请在仓库根目录准备 `input/`。如仍提示缺少字体，检查 `config.local.json` 是否沿用旧路径。随附的车牌字体位于 `examples/fonts/`，详见[字体配置](configuration.md#字体)。审图缩略图上的中文标题依赖 `fonts.preview`，缺失时页面仍会显示 UTF-8 标签。
+
+### 蓝牌和绿牌的数字看起来一样
+
+查看当前配置中有没有 `fonts.nev`。旧配置省略这个字段时，所有牌型都会使用同一套字体。在根目录配置的 `fonts` 中加入 `"nev": "examples/fonts/RCG-NEV.otf"`，再选一个新输出目录生成。
 
 ### 无法安装或导入 OpenCV
 

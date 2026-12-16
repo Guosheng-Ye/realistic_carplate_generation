@@ -6,9 +6,9 @@
 
 | 蓝牌 | 小型新能源 | 大型新能源 |
 |:---:|:---:|:---:|
-| [![蓝牌对照](assets/readme/scene_comparison_blue_01.jpg)](assets/readme/scene_comparison_blue_01.jpg) | [![小型新能源对照](assets/readme/scene_comparison_nev_small_01.jpg)](assets/readme/scene_comparison_nev_small_01.jpg) | [![大型新能源对照](assets/readme/scene_comparison_nev_large_01.jpg)](assets/readme/scene_comparison_nev_large_01.jpg) |
+| [![蓝牌 浙X026QH](examples/preview/blue.png)](examples/preview/blue.png) | [![小型新能源 贵ZCX2271](examples/preview/nev_small.png)](examples/preview/nev_small.png) | [![大型新能源 藏A33320F](examples/preview/nev_large.png)](examples/preview/nev_large.png) |
 
-每幅图左侧为原始车辆照片，右侧为合成结果。点击图片可放大。下方的[正面车牌](#生成-5-张正面车牌)和[替换示例](examples/overview.jpg)可用随附的车牌字体直接生成。
+以上图片来自[正面生成示例](#生成-5-张正面车牌)。蓝牌用 CN License A，两种新能源牌用 RCG NEV。点击图片可放大，或查看[号码替换效果](examples/overview.jpg)和[实拍对照](#更多效果预览)。
 
 ## 快速开始
 
@@ -48,11 +48,12 @@ python run.py --config examples/render.json
 
 打开 `outputs/render/images/`，可看到 2 张蓝牌、2 张小型新能源、1 张大型新能源。号码保存在 `outputs/render/labels.jsonl`。
 
-| 蓝牌 | 小型新能源 | 大型新能源 |
-|:---:|:---:|:---:|
-| [![蓝牌 浙X026QH](examples/preview/blue.png)](examples/preview/blue.png) | [![小型新能源 贵ZCX2271](examples/preview/nev_small.png)](examples/preview/nev_small.png) | [![大型新能源 藏A33320F](examples/preview/nev_large.png)](examples/preview/nev_large.png) |
+想看同一组数字在两种牌型上的字形差异，可以指定号码生成。[查看字形对照](examples/README.md#用相同数字对比字形)
 
-这三张图直接取自上述命令的输出。省份简称、字母和数字均采用 Eric Li 参照 GA 36-2007 中 440 × 140 mm 号牌字形制作的 [CN License A](https://eric.swiftzer.net/fonts/cn-license/)。
+```bash
+rcg render --config examples/render.json --text 京A12345 --out outputs/blue
+rcg render --config examples/render.json --text 京AD12345 --out outputs/green
+```
 
 ### 自动检测并替换
 
@@ -85,7 +86,7 @@ python run.py --config examples/custom.json
 1. 在仓库根目录新建 `input/`，将 `config.json` 复制为 `config.local.json`。
 2. 把 JPG、JPEG 或 PNG 照片放入 `input/`。子目录会一并读取，建议先放几张清晰、完整的单牌照片。
 3. 修改 `config.local.json`。先把 `count` 改为 5，按下表选 `plate_type`。建议设 `"generate_report": true` 方便审图。
-4. 新配置已选用 CN License A。沿用旧配置时，将 `fonts.han` 和 `fonts.latin` 都设为 `"examples/fonts/CNLicense-A.otf"`。自备字体见[字体说明](docs/configuration.md#字体)。
+4. 新配置会按牌型选择字体。沿用旧版 `config.local.json` 时，可复制 `config.json` 中的 `fonts` 段，或只增加[新能源字体](docs/configuration.md#字体)。
 5. 执行 `python run.py`。它优先读取 `config.local.json`。任务路径相对配置文件解析。
 
 | 原牌 | `plate_type` | 输出 |
@@ -128,7 +129,7 @@ rcg export --dataset outputs/replace --format yolo-pose --out outputs/corners
 
 ### 真实车辆场景：原图与合成图
 
-**左侧为原始车辆照片，右侧为合成照片。** 上方为整图，下方为透视矫正后的车牌。
+**左侧为原始车辆照片，右侧为合成照片。** 下方是透视矫正后的车牌。这组历史图片保留了当时的字形，当前示例见[正面图与替换预览](examples/README.md)。
 
 **蓝牌场景**
 
@@ -172,6 +173,12 @@ rcg export --dataset outputs/replace --format yolo-pose --out outputs/corners
 
 自有源码采用 [Apache-2.0](LICENSE)，第三方归属见 [NOTICE](NOTICE)。使用和再分发模型需遵循各自许可，YOLO 的 AGPL 对应源码要求仍然适用。
 
-车牌字体 [CN License A](https://eric.swiftzer.net/fonts/cn-license/) 和审图标题字体 RCG Demo 均按 [SIL OFL 1.1](examples/fonts/OFL.txt) 分发。RCG Demo 是 [Noto Sans CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Sans) 的改名子集。历史对照图含原车牌，来源图片的使用范围以原数据提供方条款为准。示例输入为合成图片。
+| 随附字体 | 来源与许可 |
+|---|---|
+| 蓝牌 · CN License A | [Eric Li](https://eric.swiftzer.net/fonts/cn-license/) 参照 GA 36-2007 的号牌字形制作，[SIL OFL 1.1](examples/fonts/OFL.txt) |
+| 新能源 · RCG NEV | 由 [leijd 的新能源字模](https://github.com/Pengfei8324/chinese_license_plate_generator/tree/df4757f99e63d7180a59d6c2633f466a339b500b/font_model)转为矢量字体，[MIT](examples/fonts/MIT-NEV.txt) |
+| 审图标题 · RCG Demo | [Noto Sans CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Sans) 的改名子集，[SIL OFL 1.1](examples/fonts/OFL.txt) |
+
+示例输入为合成图片。历史对照图含原车牌，来源图片的使用范围以原数据提供方条款为准。
 
 [常见问题](docs/faq.md) · [版本记录](CHANGELOG.md)

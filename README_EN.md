@@ -6,13 +6,13 @@ Generate front-facing Chinese license plates or replace numbers in photographs w
 
 | Blue | Small new-energy vehicle | Large new-energy vehicle |
 |:---:|:---:|:---:|
-| ![Blue](assets/readme/scene_comparison_blue_01.jpg) | ![Small NEV](assets/readme/scene_comparison_nev_small_01.jpg) | ![Large NEV](assets/readme/scene_comparison_nev_large_01.jpg) |
+| [![Blue 浙X026QH](examples/preview/blue.png)](examples/preview/blue.png) | [![Small NEV 贵ZCX2271](examples/preview/nev_small.png)](examples/preview/nev_small.png) | [![Large NEV 藏A33320F](examples/preview/nev_large.png)](examples/preview/nev_large.png) |
 
-Each comparison shows the source photograph on the left and the replacement on the right. The [runnable example](examples/overview.jpg) uses synthetic inputs and the bundled plate typeface.
+These images come from `examples/render.json`. Blue plates use CN License A and both new-energy vehicle (NEV) types use RCG NEV. See the [replacement example](examples/overview.jpg) or the [historical photo comparisons](README.md#更多效果预览).
 
 ## Run the examples
 
-Use **Python 3.11 or 3.12**. The examples run on CPU and include a Chinese license plate font, ONNX models and synthetic inputs. Download and extract the [latest source ZIP](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases/latest) or clone the repository.
+Use **Python 3.11 or 3.12**. The examples run on CPU and include Chinese license plate fonts, ONNX models and synthetic inputs. Download and extract the [latest source ZIP](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases/latest) or clone the repository.
 
 ```bash
 git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git
@@ -56,11 +56,12 @@ python run.py --config examples/custom.json
 | `replace_multi` | Two images and four crops from a two-plate scene with supplied corners | `outputs/replace_multi/annotations.jsonl` |
 | [`custom`](examples/custom.json) | Six blue, three small NEV and one large NEV plates from three regions, with blur or noise | `outputs/custom/review/index.html` · [Preview](examples/preview/custom.jpg) |
 
-These front views come directly from `examples/render.json`. All province characters, letters and digits use [CN License A](https://eric.swiftzer.net/fonts/cn-license/), Eric Li’s typeface based on the 440 × 140 mm plates in GA 36-2007.
+To [compare the same digits](examples/README.md#用相同数字对比字形) on two plate types, run the following commands and look at the foot of the digit `1`.
 
-| Blue | Small NEV | Large NEV |
-|:---:|:---:|:---:|
-| [![Blue 浙X026QH](examples/preview/blue.png)](examples/preview/blue.png) | [![Small NEV 贵ZCX2271](examples/preview/nev_small.png)](examples/preview/nev_small.png) | [![Large NEV 藏A33320F](examples/preview/nev_large.png)](examples/preview/nev_large.png) |
+```bash
+rcg render --config examples/render.json --text 京A12345 --out outputs/blue
+rcg render --config examples/render.json --text 京AD12345 --out outputs/green
+```
 
 Use a new, empty output directory for another run. For rendering only, `python -m pip install -e .` is enough. An independently built wheel needs external model assets for detection. Set `RCG_ASSETS_DIR` to the absolute path of the checkout's `assets` directory.
 
@@ -68,7 +69,7 @@ Use a new, empty output directory for another run. For rendering only, `python -
 
 1. Create `input/` in the project root. Copy `config.json` to `config.local.json`.
 2. Add JPG, JPEG or PNG files under `input/`. Choose clear, upright plates at least 32 pixels high.
-3. The template already uses CN License A. To update an older configuration, set both `fonts.han` and `fonts.latin` to `"examples/fonts/CNLicense-A.otf"`. Paths are relative to the config file.
+3. The template selects the font by plate type. For an older root-level configuration, copy the `fonts` section from `config.json` or add `"nev": "examples/fonts/RCG-NEV.otf"` under `fonts`. When omitted, NEV plates reuse `fonts.han` and `fonts.latin`. Paths are relative to the configuration file.
 4. Set `plate_type`, `count`, `output` and `"generate_report": true`. Run `python run.py`. To continue an interrupted replacement job, keep the original inputs and settings and set `"resume": true`.
 
 Use `blue` for blue source plates and `nev_small` or `nev_large` for green ones. For small NEV targets a detected yellow left panel triggers a full redraw. Check colors under glare. `render_mode` accepts `material` or `full`. PNG preserves decoded pixels outside the edited polygons. JPEG recompresses the image.
@@ -124,4 +125,4 @@ See the [Python example](examples/python_api.py), [format reference](docs/export
 
 Project code uses [Apache-2.0](LICENSE). HyperLPR and E3 weights use Apache-2.0, while the optional YOLO26n weights use [AGPL-3.0](assets/models/yolo/LICENSE.AGPL-3.0.txt). See [model details](assets/models/provenance.json) and [NOTICE](NOTICE).
 
-CN License A for the plate text and RCG Demo for gallery captions are distributed under [SIL OFL 1.1](examples/fonts/OFL.txt). RCG Demo is a renamed subset of Noto Sans CJK SC. Historical photo comparisons retain original numbers and source terms.
+[CN License A](https://eric.swiftzer.net/fonts/cn-license/) for blue plates and RCG Demo for gallery captions are distributed under [SIL OFL 1.1](examples/fonts/OFL.txt). RCG Demo is a renamed subset of Noto Sans CJK SC. RCG NEV is a vector conversion of [leijd’s NEV glyphs](https://github.com/Pengfei8324/chinese_license_plate_generator/tree/df4757f99e63d7180a59d6c2633f466a339b500b/font_model), distributed under the [MIT license](examples/fonts/MIT-NEV.txt). Historical photo comparisons retain original numbers and source terms.

@@ -31,9 +31,11 @@ def erase_old_letters(face, colour):
     protected = np.zeros_like(core)
     for index in range(1, count):
         x, y, w, h, area = stats[index]
-        # A slightly oversized detection can put the full-height rim a few
-        # pixels inside the crop. The outer 16 px are outside the text slots.
-        if h >= 94 and (x + w <= 16 or x >= width - 16):
+        # A rim can sit inside an oversized crop. On gradient plates its
+        # contrast may fade partway down, leaving only a narrow end segment.
+        side = x + w <= 16 or x >= width - 16
+        rim_end = (x + w <= 12 or x >= width - 12) and (y == 18 or y + h == height - 17)
+        if (side and h >= 94) or rim_end:
             protected[components == index] = 255
             continue
         if (x <= 1 or x + w >= width - 1) and area >= 20:
@@ -43,7 +45,7 @@ def erase_old_letters(face, colour):
                 protected[components == index] = 255
                 continue
             raise ValueError("原字符被四角裁切，排除此底图以免旧字残留")
-        if 90 <= x + w / 2 <= 155 and 53 <= y + h / 2 <= 88 and w <= 12 and h <= 12:
+        if 114 <= x + w / 2 <= 155 and 53 <= y + h / 2 <= 88 and w <= 14 and h <= 14:
             protected[components == index] = 255
         elif h >= 2 and area >= 6:
             large[components == index] = 255
@@ -51,9 +53,10 @@ def erase_old_letters(face, colour):
     base.require(0.025 <= np.count_nonzero(core) / np.count_nonzero(band) <= 0.48,
                  "原字形对比不足或强反光，无法可靠清字")
     neighbourhood = cv2.dilate(core, np.ones((9, 9), np.uint8))
-    mask = ((neighbourhood > 0) & (contrast > threshold * 0.18) & (band > 0)).astype(np.uint8) * 255
+    # Find characters inside the band, but erase their blurred edges too.
+    # Hard clipping the mask can feed a dark baseline back into the inpaint.
+    mask = ((neighbourhood > 0) & (contrast > threshold * 0.18)).astype(np.uint8) * 255
     mask = cv2.dilate(mask, np.ones((3, 3), np.uint8))
-    mask[band == 0] = 0
     mask[cv2.dilate(protected, np.ones((3, 3), np.uint8)) > 0] = 0
     clean = cv2.inpaint(face, mask, 5, cv2.INPAINT_NS)
     return clean, mask, core
@@ -65,11 +68,8 @@ def lettering_mask(sample, renderer, old_core):
     top, bottom = int(rows[0]), int(rows[-1]) + 1
     char_height = min(98, max(64, bottom - top))
     top = max(19, min(122 - char_height, round((top + bottom - char_height) / 2)))
-    xs = (18, 76, 157, 210, 263, 316, 369) if sample.plate_type == "blue" else (
-        20, 76, 151, 204, 257, 310, 363, 416)
-    slot_width = (45 if sample.plate_type == "blue" else 44)
     mask = np.zeros((height, width), np.uint8)
-    for x, char in zip(xs, sample.text):
+    for (x, slot_width), char in zip(base.letter_slots(sample.plate_type), sample.text):
         glyph = np.asarray(renderer.glyph(char, slot_width, char_height))
         mask[top:top + char_height, x:x + slot_width] = np.maximum(
             mask[top:top + char_height, x:x + slot_width], glyph)
@@ -103,13 +103,13 @@ def recolour_large_nev(clean):
     height, width = clean.shape[:2]
     paint = np.zeros((height, width), np.float32)
     paint[3:height - 3, 3:144] = 1
-    # Keep the photographed registration marker and the actual mounting caps.
-    # Protect the small photographed marker itself, with a circular support.
-    # A rectangular exclusion would leave a visible green notch in yellow paint.
-    cv2.circle(paint, (135, 72), 7, 0, -1)
     gray = cv2.cvtColor(clean, cv2.COLOR_BGR2GRAY)
     local = cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 6)
     candidates = ((local - gray) > 16).astype(np.uint8)
+    # Keep the marker ink without leaving a green disc around the separator.
+    marker = np.zeros_like(candidates)
+    cv2.circle(marker, (137, 70), 12, 1, -1)
+    paint[(marker & candidates) > 0] = 0
     candidates[25:height - 23] = 0
     count, regions, stats, _ = cv2.connectedComponentsWithStats(candidates, connectivity=8)
     protected = np.zeros_like(candidates)
@@ -171,8 +171,8 @@ def edit_plate(original, quad, sample, renderer, seed):
     edited = np.clip(edited, 0, 255).astype(np.uint8)
     support = np.maximum(old_mask.astype(np.float32) / 255, (alpha > 0.002).astype(np.float32))
     support = cv2.GaussianBlur(support, (0, 0), 0.45)
-    support[:18] = 0
-    support[height - 17:] = 0
+    support[:18] = old_mask[:18] / 255
+    support[height - 17:] = old_mask[height - 17:] / 255
     support[:, :2] = 0
     support[:, width - 2:] = 0
     support = np.maximum(support, paint_mask)

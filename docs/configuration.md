@@ -49,27 +49,31 @@
 
 ## 字体
 
-仓库根目录的 `config.json` 和四个示例都使用 [CN License A](https://eric.swiftzer.net/fonts/cn-license/)。Eric Li 参照 GA 36-2007 中 440 × 140 mm 号牌的字形制作了这套字体。三种牌型共用同一套字形，布局和底色随牌型变化。字体文件随源码提供，无需安装到系统。
+仓库根目录的 `config.json` 和四个示例都会按牌型选字。蓝牌使用 [CN License A](https://eric.swiftzer.net/fonts/cn-license/)，两种新能源牌使用由 [leijd 的新能源字模](https://github.com/Pengfei8324/chinese_license_plate_generator/tree/df4757f99e63d7180a59d6c2633f466a339b500b/font_model)转换的 RCG NEV。字体文件随源码提供，无需安装到系统。正面生成和照片替换共用字位，排版参考 [GA 36-2018 图 1、图 7 和图 8](https://upload.wikimedia.org/wikipedia/commons/0/00/GA_36-2018.pdf#page=11)。
 
 | 字段 | 用途 | 根目录 `config.json` 中的路径 |
 |---|---|---|
-| `fonts.han` | 牌面省份简称 | `examples/fonts/CNLicense-A.otf` |
-| `fonts.latin` | 牌面字母和数字 | `examples/fonts/CNLicense-A.otf` |
+| `fonts.han` | 蓝牌省份简称 | `examples/fonts/CNLicense-A.otf` |
+| `fonts.latin` | 蓝牌字母和数字 | `examples/fonts/CNLicense-A.otf` |
+| `fonts.nev` | 小型、大型新能源牌的全部字符 | `examples/fonts/RCG-NEV.otf` |
 | `fonts.preview` | 审图页的中文标题 | `examples/fonts/RCGDemo.otf` |
 
-`python run.py` 优先读取 `config.local.json`。如果保留了旧版配置，可将其中的 `fonts` 替换为以下内容。路径从**配置文件所在目录**计算，在 `examples/` 下的配置中应写 `fonts/CNLicense-A.otf`。
+`python run.py` 优先读取 `config.local.json`。沿用旧配置时，在 `fonts` 里增加 `nev` 即可启用新能源专用字形。省略 `nev` 时，新能源牌沿用 `han` 和 `latin`。两种写法都支持正面生成、保留材质和整牌重绘。
+
+下例适用于根目录的配置。相对路径从**配置文件所在目录**计算。在 `examples/` 下的配置中省去路径开头的 `examples/`。
 
 ```json
 {
   "fonts": {
     "han": "examples/fonts/CNLicense-A.otf",
     "latin": "examples/fonts/CNLicense-A.otf",
+    "nev": "examples/fonts/RCG-NEV.otf",
     "preview": "examples/fonts/RCGDemo.otf"
   }
 }
 ```
 
-使用自备字体时，可分别指定汉字和字母数字的文件。TTC 字体集合还需选择从零开始的字面编号，例如 `"preview": {"path": "assets/fonts/preview.ttc", "index": 2}`。Linux 上可用 `fc-match -f '%{file} %{index}' 'Noto Sans CJK SC'` 查询标题字体的路径与编号。
+使用自备字体时，`nev` 文件需覆盖省份简称、字母和数字。TTC 字体集合还需选择从零开始的字面编号，例如 `"preview": {"path": "assets/fonts/preview.ttc", "index": 2}`。Linux 上可用 `fc-match -f '%{file} %{index}' 'Noto Sans CJK SC'` 查询标题字体的路径与编号。
 
 ## 仅用于照片替换
 

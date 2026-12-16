@@ -10,9 +10,9 @@ import numpy as np
 
 from realistic_carplate_generation import cli, jobs, material, sources
 from realistic_carplate_generation.common import read_json, read_jsonl, write_json, write_jsonl
-from realistic_carplate_generation.rendering import render_plate, render_job
+from realistic_carplate_generation.rendering import render_plate, render_job, renderer
 from realistic_carplate_generation.rules import PROVINCES
-from pipeline_fixture import PLATE_FONT
+from pipeline_fixture import PLATE_FONT, NEV_FONT
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
 
@@ -30,6 +30,27 @@ class ExampleTests(unittest.TestCase):
                 fonts = jobs.load_settings(config)['fonts']
                 for role in ('han', 'latin'):
                     self.assertEqual(Path(fonts[role]), PLATE_FONT)
+                self.assertEqual(Path(fonts['nev']), NEV_FONT)
+
+    def test_nev_typeface_is_optional_and_does_not_change_blue_plates(self):
+        legacy = dict(self.cfg, fonts=self.cfg['fonts'].copy())
+        legacy['fonts'].pop('nev')
+        self.assertIs(renderer(legacy, 'nev_small'), renderer(legacy, 'blue'))
+        self.assertIs(renderer(self.cfg, 'nev_small'), renderer(self.cfg, 'nev_large'))
+        for kind, text in [('blue', '京A12345'), ('nev_small', '京AD12345'), ('nev_large', '京A12345D')]:
+            with self.subTest(kind=kind):
+                old = render_plate(text, kind, cfg=legacy)
+                new = render_plate(text, kind, cfg=self.cfg)
+                self.assertEqual(np.array_equal(old, new), kind == 'blue')
+
+    def test_erase_baseline_beyond_the_character_search_band(self):
+        plate = render_plate('京AD81010', 'nev_small', cfg=self.cfg)
+        face = cv2.resize(plate, (480, 140), interpolation=cv2.INTER_AREA)
+        # The lower bar of 1 reaches below row 122 in an offset detection.
+        offset = np.roll(face, 10, axis=0)
+        clean, _, _ = material.erase_old_letters(offset, 'green')
+        self.assertLess(offset[123, 391, 1], 50)
+        self.assertGreater(clean[123, 391, 1], 130)
 
     def test_erasing_plate_text_keeps_inset_side_borders(self):
         for kind, colour, text in [('blue', 'blue', '京A12345'), ('nev_small', 'green', '京AD12345')]:
