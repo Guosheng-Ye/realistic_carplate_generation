@@ -83,7 +83,7 @@ class PlateTeacher:
     def __init__(self,models,confidence=.2):
         ort = _runtime()
         self.models=Path(models);self.confidence=confidence
-        self.provenance=json.loads((self.models/'provenance.json').read_text())
+        self.provenance = read_json(self.models / 'provenance.json')
         self._verify_model('y5fu_640x_sim.onnx')
         self.tokens=None;self.rec=None;self.rec_name=None
         options=ort.SessionOptions();options.intra_op_num_threads=2;options.log_severity_level=3
