@@ -63,6 +63,17 @@ python run.py --config examples/replace_multi.json
 
 默认保留拍摄材质。生成小型新能源时，程序会对检测到黄色左侧面板的原牌自动重绘。强反光、偏色等情况需人工检查。使用 `"render_mode": "full"` 可统一重绘整块牌面。
 
+## 导出训练数据
+
+完成自动替换示例后，可用下列命令分别导出 PaddleOCR 识别数据和 YOLO 四角数据。训练集与验证集按底图分组，每份导出包含图片副本。
+
+```bash
+rcg export --dataset outputs/replace --format paddle-rec --out outputs/ocr
+rcg export --dataset outputs/replace --format yolo-pose --out outputs/corners
+```
+
+[四种训练格式及划分规则](docs/export.md) · [Python API 和命令行](docs/python_api.md) · [CPU 吞吐与内存实测](docs/performance.md)
+
 ## 如何使用结果
 
 | 你想做的事 | 从哪里开始 |

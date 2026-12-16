@@ -69,6 +69,21 @@ with Image.open(labels.parent / row["image"]) as image:
 
 Use `annotations.jsonl` for full-frame data and `crops/labels.jsonl` for rectified crops. Group images derived from the same background, vehicle or sequence into the same training or validation split. Inspect full images before training. File checks do not measure OCR accuracy. Output metadata may contain absolute paths and review images show original numbers.
 
+## Export training data
+
+After the replacement example, choose an empty directory for each export.
+
+```bash
+rcg export --dataset outputs/replace --format paddle-rec --out outputs/ocr
+rcg export --dataset outputs/replace --format paddle-det --out outputs/text-det
+rcg export --dataset outputs/replace --format yolo --out outputs/yolo
+rcg export --dataset outputs/replace --format yolo-pose --out outputs/corners
+```
+
+Exports include image copies. The default validation ratio is 0.2 by background group, with seed 42. A single group produces training data only. Add independent validation data before training. Paddle detection polygons and YOLO pose keypoints start at the top left and proceed clockwise. YOLO uses a single class, `plate`. Paddle recognition uses a 65-character dictionary.
+
+See the [Python example](examples/python_api.py), [format reference](docs/export.md) and [CPU measurements](docs/performance.md).
+
 ## Licenses
 
 Project code uses [Apache-2.0](LICENSE). HyperLPR and E3 weights use Apache-2.0, while the optional YOLO26n weights use [AGPL-3.0](assets/models/yolo/LICENSE.AGPL-3.0.txt). See [model details](assets/models/provenance.json) and [NOTICE](NOTICE). The demo font is a renamed subset of Noto Sans CJK SC under [SIL OFL 1.1](examples/fonts/OFL.txt). Dedicated plate fonts are not included. Historical photo comparisons retain original numbers and source terms.

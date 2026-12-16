@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "realistic-carplate-generation"
-version = "1.0.0"
+version = "1.1.0"
 description = "Generate Chinese plate images and replace plate numbers in photos"
 readme = "README.md"
 license = "Apache-2.0"
@@ -15,6 +15,7 @@ dependencies = ["numpy==1.26.4", "Pillow==10.2.0", "opencv-python==4.11.0.86", "
 [project.optional-dependencies]
 detection = ["onnxruntime==1.29.0"]
 dev = ["setuptools>=77", "wheel"]
+benchmark = ["psutil>=5.9"]
 
 [project.scripts]
 rcg = "realistic_carplate_generation.cli:main"

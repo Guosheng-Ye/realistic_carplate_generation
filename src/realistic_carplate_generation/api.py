@@ -8,6 +8,7 @@ from .geometry import rectify
 from .rendering import render_plate as _render
 from .validation import validate
 from .reporting import report
+from .export import export_dataset
 
 
 def configuration(path=None, roots=()):

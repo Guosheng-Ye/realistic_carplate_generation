@@ -10,6 +10,7 @@ from pathlib import Path
 import cv2
 
 from .jobs import engine_settings, load_settings, run_render
+from .export import FORMATS, export_dataset
 from .common import (project_home, asset_check, load_config, read_json, write_json,
                      write_jsonl, require, sha256, dumps, atomic_bytes)
 
@@ -91,6 +92,12 @@ def overrides(cfg, args, keys):
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='rcg', description=__doc__)
     subs = parser.add_subparsers(dest='command', required=True)
+    p = subs.add_parser('export', help='导出 PaddleOCR 识别、检测或 YOLO 检测、四角数据集')
+    p.add_argument('--dataset', type=Path, required=True)
+    p.add_argument('--out', type=Path, required=True)
+    p.add_argument('--format', choices=FORMATS, required=True)
+    p.add_argument('--val-ratio', type=float, default=.2, help='验证集的底图比例，0 表示只导出训练集')
+    p.add_argument('--seed', type=int, default=42)
     p = subs.add_parser('doctor'); p.add_argument('--models', action='store_true'); add_common(p); p.add_argument('--index', type=Path)
     p = subs.add_parser('prepare'); add_common(p); p.add_argument('--input', type=Path, required=True); p.add_argument('--out', type=Path, required=True)
     p.add_argument('--source', choices=('auto','ccpd','manifest'), default='auto'); p.add_argument('--ocr', action='store_true')
@@ -115,7 +122,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         cv2.setNumThreads(1); cv2.ocl.setUseOpenCL(False)
-        if args.command == 'doctor':result = doctor(args.models, configuration(args), read_json(args.index) if args.index else None)
+        if args.command == 'export':
+            result = export_dataset(args.dataset, args.out, args.format, args.val_ratio, args.seed)
+        elif args.command == 'doctor':result = doctor(args.models, configuration(args), read_json(args.index) if args.index else None)
         elif args.command == 'prepare':
             from .sources import prepare
             doc = prepare(args.input, args.out, configuration(args), args.source, args.ocr)

@@ -1,5 +1,10 @@
 # 更新记录
 
+## v1.1.0 · 2026-12-16
+
+- 新增 `rcg export` 和 `api.export_dataset`，提供 PaddleOCR 识别和检测、YOLO 检测和四角关键点四种训练格式。替换样本按底图分组，单一底图只导出训练集。
+- 补充 [Python API 示例](examples/python_api.py)、[导出说明](docs/export.md)和[性能报告](docs/performance.md)。可用 `python tools/benchmark.py` 复测。
+
 ## v1.0.0 · 2026-12-16
 
 首个公开源码版本。支持蓝牌、小型和大型新能源的正面生成与照片替换。
