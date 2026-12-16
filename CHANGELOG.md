@@ -3,7 +3,7 @@
 ## v1.1.0 · 2026-12-16
 
 - 新增 `rcg export` 和 `api.export_dataset`，提供 PaddleOCR 识别和检测、YOLO 检测和四角关键点四种训练格式。替换样本按底图分组，单一底图只导出训练集。
-- 补充 [Python API 示例](examples/python_api.py)、[导出说明](docs/export.md)和[性能报告](docs/performance.md)。可用 `python tools/benchmark.py` 复测。
+- 补充 [Python API 示例](examples/python_api.py)、[导出说明](docs/export.md)和[进程数与内存选择](docs/performance.md)。
 
 ## v1.0.0 · 2026-12-16
 
@@ -15,4 +15,4 @@
 - `rcg render` 和 `run.py` 共用采样、路径解析和输出布局。旧的命令行调用请改从 `images/` 读取正面图。
 - 新增中英文首页、训练标签与排错指南。审图页优先展示对照图，可点击查看整图。
 
-本版本实测 Ubuntu 24.04 x86_64、Python 3.12、CPU。请在切换版本前完成已有任务。
+切换版本前请完成已有任务，断点续跑需使用原版本。

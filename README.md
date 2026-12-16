@@ -12,7 +12,7 @@
 
 ## 快速开始
 
-已在 **Ubuntu 24.04 x86_64 · Python 3.12 · CPU** 上测试。无需 GPU、私人照片或另找演示字体。检测模型包含在源码中。也可从 [Releases](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases) 下载源码 ZIP，解压后进入仓库根目录，从创建虚拟环境开始。
+准备 **Python 3.12** 即可。程序使用 CPU，源码包含演示字体、合成底图和检测模型。也可从 [Releases](https://github.com/Guosheng-Ye/realistic_carplate_generation/releases) 下载源码 ZIP，解压后进入仓库根目录，从创建虚拟环境开始。
 
 ```bash
 git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git
@@ -72,7 +72,7 @@ rcg export --dataset outputs/replace --format paddle-rec --out outputs/ocr
 rcg export --dataset outputs/replace --format yolo-pose --out outputs/corners
 ```
 
-[四种训练格式及划分规则](docs/export.md) · [Python API 和命令行](docs/python_api.md) · [CPU 吞吐与内存实测](docs/performance.md)
+[四种训练格式及划分规则](docs/export.md) · [Python API 和命令行](docs/python_api.md) · [进程数与内存选择](docs/performance.md)
 
 ## 如何使用结果
 
@@ -140,4 +140,4 @@ rcg export --dataset outputs/replace --format yolo-pose --out outputs/corners
 
 演示字库 [RCG Demo](examples/fonts/OFL.txt) 是 [Noto Sans CJK SC](https://github.com/notofonts/noto-cjk/tree/main/Sans) 的改名子集，按 SIL OFL 1.1 分发。专用字体不随仓库提供。历史对照图含原车牌，来源图片的使用范围以原数据提供方条款为准。示例输入为合成图片。
 
-[开发与测试](docs/faq.md#开发与测试) · [版本记录](CHANGELOG.md)
+[常见问题](docs/faq.md) · [版本记录](CHANGELOG.md)

@@ -28,4 +28,4 @@ Paddle 检测和 YOLO 关键点均从左上开始，按左上、右上、右下�
 
 ## 兼容性
 
-格式参考 [PaddleX 文字检测和识别](https://paddlepaddle.github.io/PaddleX/main/en/data_annotations/ocr_modules/text_detection_recognition.html)、[Ultralytics 检测](https://docs.ultralytics.com/datasets/detect/)和[关键点](https://docs.ultralytics.com/datasets/pose/)说明。示例输出已用 PaddleX 3.8.0 的数据检查函数和 Ultralytics 8.4.138 的数据加载器读取。该检查不涉及模型训练或准确率测量。
+格式参考 [PaddleX 文字检测和识别](https://paddlepaddle.github.io/PaddleX/main/en/data_annotations/ocr_modules/text_detection_recognition.html)、[Ultralytics 检测](https://docs.ultralytics.com/datasets/detect/)和[关键点](https://docs.ultralytics.com/datasets/pose/)说明。

@@ -12,7 +12,7 @@ Each comparison shows the source on the left and the replacement on the right. T
 
 ## Run the examples
 
-Tested on Ubuntu 24.04 x86_64 with Python 3.12. No GPU is required. The source checkout includes the ONNX models and synthetic inputs.
+Use Python 3.12. The examples run on CPU and include a demo font, ONNX models and synthetic inputs.
 
 ```bash
 git clone https://github.com/Guosheng-Ye/realistic_carplate_generation.git
@@ -82,7 +82,7 @@ rcg export --dataset outputs/replace --format yolo-pose --out outputs/corners
 
 Exports include image copies. The default validation ratio is 0.2 by background group, with seed 42. A single group produces training data only. Add independent validation data before training. Paddle detection polygons and YOLO pose keypoints start at the top left and proceed clockwise. YOLO uses a single class, `plate`. Paddle recognition uses a 65-character dictionary.
 
-See the [Python example](examples/python_api.py), [format reference](docs/export.md) and [CPU measurements](docs/performance.md).
+See the [Python example](examples/python_api.py), [format reference](docs/export.md) and [worker and memory guide](docs/performance.md).
 
 ## Licenses
 

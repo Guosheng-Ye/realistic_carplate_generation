@@ -27,17 +27,3 @@
 ### 如何检查合成质量
 
 在替换配置中设置 `"generate_report": true` 或执行 `rcg report --dataset outputs/replace`。打开 `review/index.html`，先核对矫正后的原牌和合成牌，再点击打开整张图片。检查四角、漏标、残留旧字、底色和方向。原图和输出目录需保持可访问。
-
-## 开发与测试
-
-在 Git 克隆的仓库根目录执行。
-
-```bash
-python -m pip install -e '.[detection,dev]'
-python -m unittest discover -s tests -v
-python tools/check_public.py
-```
-
-测试使用演示字库。TTC 多字面用例默认查找 Ubuntu 的 Noto Sans CJK Regular，可用 `RCG_TEST_TTC` 指向至少三个字面的集合。没有该文件时仅跳过这个用例。打包测试通过 `dev` 安装构建工具。
-
-公开文件检查是维护者工具，普通用户不需要运行。检查未解压的源码 ZIP 时可在仓库根目录执行 `python tools/check_public.py --archive 路径.zip`。常见路径、凭据模式和图像元数据的检查不包含图像中的可读号码。
