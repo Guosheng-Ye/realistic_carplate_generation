@@ -111,7 +111,7 @@ rcg export --dataset outputs/replace --format yolo-pose --out outputs/corners
 
 ## 如何使用结果
 
-| 你想做的事 | 从哪里开始 |
+| 应用场景 | 操作说明 |
 |---|---|
 | 训练 OCR | [读取 `crops/labels.jsonl`](docs/dataset_format.md)，图片路径相对 `crops/` |
 | 训练检测或四角定位 | `annotations.jsonl` 每张整图一行。仅标注已替换的目标，训练前检查其他可见车牌 |
