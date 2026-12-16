@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 from PIL import Image, ImageDraw, ImageFont
 
-from .common import read_json, read_jsonl, write_json, atomic_bytes, font_path, source_path
+from .common import read_json, read_jsonl, write_json, atomic_bytes, font_path, source_path, read_image
 from .geometry import rectify
 from .sources import resolved_roots
 
@@ -35,8 +35,8 @@ def report(root, cfg):
     pieces, gallery = [], []
     for i, (ann, job, plate) in enumerate(chosen):
         record = records[job['source_id']]
-        source = cv2.imread(str(source_path(record, roots)), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
-        image = cv2.imread(str(root / ann['image']))
+        source = read_image(source_path(record, roots))
+        image = read_image(root / ann['image'])
         colour = 'blue' if plate['plate_type'] == 'blue' else 'green'
         a, _, _ = rectify(source, plate['quad'], colour); b, _, _ = rectify(image, plate['quad'], colour)
         canvas = Image.new('RGB', (1000, 174), '#eeeeee'); draw = ImageDraw.Draw(canvas)

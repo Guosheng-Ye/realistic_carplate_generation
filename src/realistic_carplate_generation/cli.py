@@ -12,7 +12,7 @@ import cv2
 from .jobs import engine_settings, load_settings, run_render
 from .export import FORMATS, export_dataset
 from .common import (project_home, asset_check, load_config, read_json, write_json,
-                     write_jsonl, require, sha256, dumps, atomic_bytes)
+                     write_jsonl, require, sha256, dumps, atomic_bytes, read_image)
 
 
 def doctor(models=False, cfg=None, index=None):
@@ -106,6 +106,7 @@ def main(argv=None):
     p = subs.add_parser('render', help='生成正面车牌及 labels.jsonl')
     add_common(p)
     p.add_argument('--text', help='指定一个号码，自动推断牌型')
+    p.add_argument('--no-augment', action='store_true')
     p.add_argument('--plate-type', choices=('blue', 'nev_small', 'nev_large', 'all'))
     p.add_argument('--count', type=int)
     p.add_argument('--seed', type=int)
@@ -135,20 +136,22 @@ def main(argv=None):
             engine = Engine(cfg); paths = sorted(p for p in args.input.rglob('*') if p.is_file() and p.suffix.lower() in ('.jpg','.jpeg','.png')) if args.input.is_dir() else [args.input]
             rows = []
             for path in paths:
-                image = cv2.imread(str(path), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION); require(image is not None, '照片无法解码')
+                image = read_image(path)
                 rows.append(dict(background=str(path.resolve()), sha256=sha256(path), width=image.shape[1], height=image.shape[0], plates=engine.detect(image, args.ocr)))
             write_jsonl(args.out, rows); result = dict(images=len(rows), candidates=sum(len(r['plates']) for r in rows))
         elif args.command == 'rectify':
             from .geometry import rectify
             from .rendering import encode
-            image = cv2.imread(str(args.input), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION); require(image is not None, '照片无法解码')
+            image = read_image(args.input)
             face, crop, result = rectify(image, json.loads(args.quad), args.colour)
             atomic_bytes(args.out / 'rectified.png', encode(face, 'png')); atomic_bytes(args.out / 'native.png', encode(crop, 'png'))
             write_json(args.out / 'geometry.json', result)
         elif args.command == 'render':
             cfg = configuration(args)
             if not args.config:
-                cfg.update(plate_type='all', count=1, format='png')
+                cfg.update(plate_type='all', count=1, format='png', augment=False)
+            if args.no_augment:
+                cfg['augment'] = False
             if args.text is not None and args.plate_type is None:
                 cfg['plate_type'] = 'all'
             overrides(cfg, args, ('count', 'seed', 'plate_type', 'format'))

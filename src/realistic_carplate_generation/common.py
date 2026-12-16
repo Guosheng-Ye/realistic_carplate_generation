@@ -37,12 +37,36 @@ def dumps(value):
 
 
 def read_json(path):
-    return json.loads(Path(path).read_text(encoding='utf-8'))
+    return json.loads(Path(path).read_text(encoding='utf-8-sig'))
 
 
 def read_jsonl(path):
     with Path(path).open(encoding='utf-8-sig') as stream:
         return [json.loads(line) for line in stream if line.strip()]
+
+
+def lock_output(stream):
+    """Keep the exclusive output lock until the caller closes the file."""
+    if os.name == 'nt':
+        import msvcrt
+        stream.seek(0)
+        msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+    else:
+        import fcntl
+        fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+
+
+def decode_image(data):
+    """Use encoded pixel coordinates for both photos and generated files."""
+    flags = cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION
+    image = cv2.imdecode(np.frombuffer(data, np.uint8), flags) if data else None
+    require(image is not None, '图像无法解码')
+    return image
+
+
+def read_image(path):
+    # Path handles Unicode filenames on Windows as well as POSIX.
+    return decode_image(Path(path).read_bytes())
 
 
 def atomic_bytes(path, data):
@@ -94,8 +118,8 @@ def decode_source(record, roots, verify=True):
     raw = path.read_bytes()
     if verify:
         require(hashlib.sha256(raw).hexdigest() == record['sha256'], f'来源哈希改变: {path}')
-    image = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
-    require(image is not None and image.shape[:2] == (record['height'], record['width']), '来源解码或尺寸错误')
+    image = decode_image(raw)
+    require(image.shape[:2] == (record['height'], record['width']), '来源尺寸错误')
     return image
 
 

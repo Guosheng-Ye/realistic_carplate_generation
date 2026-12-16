@@ -6,7 +6,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from .common import read_json, read_jsonl, write_json, source_path, require, decode_source
+from .common import read_json, read_jsonl, write_json, source_path, require, decode_image
 from .geometry import validate_quad, native_height, rectify, prune_overlaps
 from . import material
 
@@ -114,8 +114,7 @@ def prepare(input_path, output, cfg, source_type='auto', ocr=False):
             raw = path.read_bytes(); digest = hashlib.sha256(raw).hexdigest()
             require(not expected or expected == digest, '导入预标与原图哈希不一致')
             check_source_separation(dict(root=alias,path=relative,sha256=digest), roots, frozen, locations)
-            image = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
-            require(image is not None, '图像无法解码')
+            image = decode_image(raw)
             if not proposals:
                 if engine is None:
                     from .inference import Engine

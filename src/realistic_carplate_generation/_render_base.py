@@ -20,6 +20,8 @@ DIGITS = "0123456789"
 
 PLATE_TYPES = ("blue", "nev_small", "nev_large")
 
+AUGMENT_FAMILIES = ("blur", "exposure", "shadow", "noise", "jpeg", "weather")
+
 PATTERN = re.compile(
     r"^[京津沪渝冀豫云辽黑湘皖鲁新苏浙赣鄂桂甘晋蒙陕吉闽贵粤青藏川宁琼]"
     r"[A-HJ-NP-Z]([A-HJ-NP-Z0-9]{5}|[A-HJ-K][A-HJ-NP-Z0-9][0-9]{4}|[0-9]{5}[DF])$"
@@ -136,12 +138,13 @@ def match_lighting(plate, original, mask, plate_height):
     plate_lab[:, :, 1:] += np.clip((source_mean[1:] - plate_mean[1:]) * 0.12, -2, 2)
     return cv2.cvtColor(np.clip(plate_lab, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
 
-def augment_region(region, alpha, rng, min_height):
-    """Choose 0-3 distinct augmentation families, on the already pasted plate."""
+def augment_region(region, alpha, rng, min_height, families, count):
+    """Choose distinct effects for the selected plate region."""
     result, jpeg_quality, operations = region.astype(np.float32), 95, []
     noise_rng = np.random.default_rng(rng.getrandbits(64))
     height, width = region.shape[:2]
-    for family in rng.sample(("blur", "exposure", "shadow", "noise", "jpeg", "weather"), rng.randrange(4)):
+    n = rng.randint(count[0], min(count[1], len(families)))
+    for family in rng.sample(families, n):
         changed = result.copy()
         if family == "blur":
             if rng.random() < 0.5:

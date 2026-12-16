@@ -1,5 +1,4 @@
 """Transactional generation journal; manifest publication follows validation."""
-import fcntl
 import hashlib
 import multiprocessing
 import platform
@@ -13,7 +12,7 @@ import numpy as np
 import PIL
 
 from .common import (sha256, read_json, dumps, write_json, write_jsonl, require,
-                     atomic_bytes, source_path)
+                     atomic_bytes, source_path, lock_output)
 from .rendering import render_job, render_asset_check
 from .sources import resolved_roots, heldout_hashes, heldout_locations, check_source_separation
 
@@ -46,9 +45,10 @@ def generate(index, plan, out_root, cfg, workers=4, resume=False):
     root = Path(out_root).resolve()
     if root.exists() and not resume:require(not any(root.iterdir()), '输出目录非空，禁止覆盖；本任务恢复需 --resume')
     root.mkdir(parents=True, exist_ok=True)
-    lock = (root / '.run.lock').open('a'); fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    lock = (root / '.run.lock').open('a+b')
     db = None
     try:
+        lock_output(lock)
         roots = resolved_roots(index, cfg); records = {row['id']: row for row in index['records']}
         sig = signature(cfg, plan, index)
         db = sqlite3.connect(root / 'journal.sqlite3')

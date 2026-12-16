@@ -177,6 +177,7 @@ class RunTests(unittest.TestCase):
                                          'fonts': {'han': 'fonts/han.ttf', 'latin': 'fonts/latin.ttf'}}))
             with patch('os.getcwd', return_value='/'):
                 cfg = runner().load_settings(config)
+            base = base.resolve()
             self.assertEqual(cfg['input'], str(base / 'photos'))
             self.assertEqual(cfg['output'], str(base / 'result'))
             self.assertEqual(cfg['fonts']['han'], str(base / 'fonts/han.ttf'))

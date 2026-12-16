@@ -15,10 +15,10 @@ class ExternalFontTests(unittest.TestCase):
     def test_font_path_absolute_tilde_and_legacy_boundary(self):
         self.assertTrue(callable(getattr(common, 'font_path', None)), 'font_path is required')
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             cfg = {'assets_dir': str(root / 'assets')}
             self.assertEqual(common.font_path(root / 'outside.ttf', cfg), root / 'outside.ttf')
-            with patch.dict('os.environ', HOME=tmp):
+            with patch.dict('os.environ', HOME=tmp, USERPROFILE=tmp):
                 self.assertEqual(common.font_path('~/outside.ttf', cfg), root / 'outside.ttf')
             self.assertEqual(common.font_path('assets/fonts/a.ttf', cfg), root / 'assets/fonts/a.ttf')
             with self.assertRaisesRegex(ValueError, '越界'):

@@ -70,7 +70,12 @@ def renderer(cfg=None):
 
 
 def render_plate(text, plate_type, seed=20261023, cfg=None):
-    return renderer(cfg).render(base.Sample(text, plate_type), random.Random(seed))
+    image = renderer(cfg).render(base.Sample(text, plate_type), random.Random(seed))
+    if cfg and cfg.get('augment'):
+        h, w = image.shape[:2]
+        quad = [[w - 1, h - 1], [0, h - 1], [0, 0], [w - 1, 0]]
+        image, _ = augment_plate(image, quad, seed + 17, cfg=cfg)
+    return image
 
 
 def full_replace(image, quad, sample, seed, cfg=None):
@@ -121,7 +126,7 @@ def render_job(record, job, roots, cfg):
         else:
             result, mask, audit = material.edit_plate(result, q, sample, renderer(cfg), seed)
         if cfg['augment']:
-            result, aug = augment_plate(result, q, seed + 17, mask)
+            result, aug = augment_plate(result, q, seed + 17, mask, cfg)
         else:aug = dict(operations=[], local_jpeg_quality=None, outside_plate_before_export_changed_pixels=0)
         union |= mask
         audits.append(dict(**audit, **aug, target_id=target['target_id'], text=target['text'],

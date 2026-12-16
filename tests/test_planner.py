@@ -13,6 +13,33 @@ def record(ident, colours):
 
 
 class PlannerTests(unittest.TestCase):
+    def test_mixed_source_sizes_keep_required_blue_count(self):
+        records = [record('blue', ['blue']), record('green', ['green']),
+                   record('triple', ['blue', 'blue', 'green'])]
+        plan = build_plan(dict(records=records), 2, load_config(), targets='all')
+        self.assertEqual(plan['plate_count'], 2)
+        self.assertEqual({job['source_id'] for job in plan['jobs']}, {'blue', 'green'})
+
+    def test_custom_mix_uses_plate_count_and_integer_remainders(self):
+        records = [record('double', ['blue', 'blue']), record('green', ['green'])]
+        mix = dict(blue=60, nev_small=30, nev_large=10)
+        cfg = dict(load_config(), plate_mix=mix, provinces='粤苏', reuse_blue='auto')
+        plan = build_plan(dict(records=records), 7, cfg, targets='all')
+        self.assertEqual(plan['plate_count'], 10)
+        self.assertEqual(plan['target_counts']['plate_type'], dict(blue=6, nev_small=3, nev_large=1))
+        self.assertEqual(plan['target_counts']['province'], {'粤': 5, '苏': 5})
+        cfg['plate_mix'] = dict(blue=33, nev_small=33, nev_large=34)
+        plan = build_plan(dict(records=records), 101, cfg)
+        self.assertEqual(plan['target_counts']['plate_type'], dict(blue=33, nev_small=33, nev_large=35))
+
+    def test_zero_blue_percentage_filters_before_choosing_the_largest_plate(self):
+        row = record('mixed', ['blue', 'green'])
+        row['plates'][0]['native_height'] = 100
+        cfg = dict(load_config(), plate_mix=dict(nev_small=75, nev_large=25), provinces='浙')
+        plan = build_plan(dict(records=[row]), 4, cfg)
+        self.assertEqual(plan['target_counts']['plate_type'], dict(blue=0, nev_small=3, nev_large=1))
+        self.assertTrue(all(j['plates'][0]['target_id'] == '1' for j in plan['jobs']))
+
     def test_multi_count_is_images_and_quotas_count_plates(self):
         index=dict(records=[record('two_blue',['blue','blue']),record('green',['green'])],roots={'test':'/tmp'},heldout_sha256=[])
         cfg=load_config();cfg['reuse_blue']='auto'

@@ -3,8 +3,9 @@ import cv2
 import numpy as np
 from . import _render_base as base
 
-def augment_plate(image, quad, seed, plate_mask=None):
-    """0-3 requested families, confined to the photographed plate before JPG export."""
+def augment_plate(image, quad, seed, plate_mask=None, cfg=None):
+    """Apply effects only inside the plate before final encoding."""
+    cfg = cfg or {}
     rng = random.Random(seed)
     q = np.asarray(quad, np.float32)
     x0, y0 = np.maximum(0, np.floor(q.min(0)).astype(int) - 2)
@@ -19,7 +20,9 @@ def augment_plate(image, quad, seed, plate_mask=None):
     alpha = mask.astype(np.float32) / 255
     roi = image[y0:y1, x0:x1]
     height = min(np.linalg.norm(q[0] - q[3]), np.linalg.norm(q[1] - q[2]))
-    augmented, quality, operations = base.augment_region(roi, alpha, rng, height)
+    families = cfg.get('augment_families') or base.AUGMENT_FAMILIES
+    augmented, quality, operations = base.augment_region(
+        roi, alpha, rng, height, families, cfg.get('augment_count', (0, 3)))
     if "jpeg" in operations:
         ok, data = cv2.imencode(".jpg", augmented, [cv2.IMWRITE_JPEG_QUALITY, quality])
         base.require(ok, "局部 JPEG 增强编码失败")

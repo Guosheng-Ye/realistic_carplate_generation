@@ -1,0 +1,20 @@
+{
+  "mode": "replace",
+  "input": "input",
+  "output": "../outputs/custom",
+  "count": 10,
+  "plate_type": "all",
+  "plate_mix": {"blue": 60, "nev_small": 30, "nev_large": 10},
+  "provinces": "苏浙沪",
+  "augment": true,
+  "augment_families": ["blur", "noise"],
+  "augment_count": [1, 1],
+  "format": "png",
+  "seed": 42,
+  "fonts": {
+    "han": "fonts/RCGDemo.otf",
+    "latin": "fonts/RCGDemo.otf",
+    "preview": "fonts/RCGDemo.otf"
+  },
+  "generate_report": true
+}

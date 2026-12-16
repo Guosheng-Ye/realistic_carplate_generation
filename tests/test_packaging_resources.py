@@ -84,7 +84,7 @@ class PackagingResourceTests(unittest.TestCase):
             self.assertFalse(cfg['generate_report'])
             cfg['fonts']['han'] = 'changed'
             self.assertEqual(common.load_config()['fonts']['han'], 'fonts/plate_han.ttf')
-            self.assertEqual(common.project_home(), Path(tmp))
+            self.assertEqual(common.project_home(), Path(tmp).resolve())
 
     def test_config_nested_overrides_do_not_erase_font_defaults(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -176,7 +176,7 @@ print(json.dumps({'wheel_probe': 'passed', 'config': cfg}, ensure_ascii=False))
 class SelectiveResourceTests(unittest.TestCase):
     def test_asset_directory_precedence_legacy_prefix_and_boundary(self):
         with tempfile.TemporaryDirectory() as tmp:
-            root = Path(tmp)
+            root = Path(tmp).resolve()
             cfg = {'assets_dir': str(root / 'explicit')}
             with patch.dict(os.environ, RCG_ASSETS_DIR=str(root / 'env')):
                 self.assertEqual(common.asset_path('assets/fonts/a.ttf', cfg), root / 'explicit/fonts/a.ttf')

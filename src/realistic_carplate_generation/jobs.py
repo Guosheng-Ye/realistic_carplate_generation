@@ -1,6 +1,7 @@
 """Configuration and rendering shared by the checkout, CLI and Python API."""
 from pathlib import Path
 
+from ._render_base import AUGMENT_FAMILIES, PROVINCES, PLATE_TYPES
 from .common import load_config, read_json, require, _asset_root
 
 
@@ -14,18 +15,39 @@ def load_settings(path, roots=()):
     for key in ('fonts', 'models', 'roots'):
         require(key not in raw or isinstance(raw[key], dict), f'{key} 必须是 JSON 对象')
     cfg = load_config(path, roots)
+    if cfg['plate_mix'] is not None:
+        cfg.setdefault('plate_type', 'all')
     for key, value in {'mode': 'render', 'input': 'input', 'output': 'outputs/plates',
                        'count': 100, 'plate_type': 'blue', 'workers': 2,
                        'resume': False, 'targets': 'single'}.items():
         cfg.setdefault(key, value)
     cfg['format'] = raw.get('format', 'png')
+    cfg['augment'] = raw.get('augment', cfg['mode'] == 'replace')
     cfg['reuse_blue'] = raw.get('reuse_blue', 'auto')
     cfg['reuse_green'] = raw.get('reuse_green', 'auto')
     require(cfg['mode'] in ('render', 'replace'), 'mode 只能是 render 或 replace')
     require(type(cfg['count']) is int and cfg['count'] > 0, 'count 必须是正整数')
     require(type(cfg['seed']) is int, 'seed 必须是整数')
     require(type(cfg['workers']) is int and 1 <= cfg['workers'] <= 12, 'workers 必须是 1–12 的整数')
-    require(cfg['plate_type'] in ('all', 'blue', 'nev_small', 'nev_large'), 'plate_type 不受支持')
+    require(cfg['plate_type'] in ('all', *PLATE_TYPES), 'plate_type 不受支持')
+    mix = cfg['plate_mix']
+    if mix is not None:
+        require(cfg['plate_type'] == 'all' and isinstance(mix, dict) and set(mix) <= set(PLATE_TYPES)
+                and all(type(n) is int and n >= 0 for n in mix.values()) and sum(mix.values()) == 100,
+                'plate_mix 需配合 plate_type=all，按 blue、nev_small、nev_large 填写合计 100 的非负整数百分比')
+    provinces = cfg['provinces']
+    if provinces is not None:
+        require(isinstance(provinces, str) and provinces and len(set(provinces)) == len(provinces)
+                and set(provinces) <= set(PROVINCES), 'provinces 请填写不重复的省级简称，如 京沪粤')
+    families = cfg['augment_families']
+    if families is not None:
+        require(isinstance(families, list) and families and all(f in AUGMENT_FAMILIES for f in families)
+                and len(set(families)) == len(families), 'augment_families 请从以下操作中选择且不要重复: ' +
+                ', '.join(AUGMENT_FAMILIES))
+    limits = cfg['augment_count']
+    require(isinstance(limits, list) and len(limits) == 2 and all(type(n) is int for n in limits)
+            and 0 <= limits[0] <= limits[1] <= 3 and limits[0] <= len(families or AUGMENT_FAMILIES),
+            'augment_count 应为 [最少次数, 最多次数]，范围 0–3，最少次数不能超过可选增强种类数')
     require(cfg['format'] in ('png', 'jpg'), 'format 只能是 png 或 jpg')
     require(cfg['render_mode'] in ('material', 'full'), 'render_mode 只能是 material 或 full')
     require(cfg['targets'] in ('single', 'all'), 'targets 只能是 single 或 all')
@@ -60,18 +82,17 @@ def engine_settings(settings):
 
 
 def run_render(settings, text=None):
-    import fcntl
-    import cv2
-    from .common import atomic_bytes, write_jsonl
+    from .common import atomic_bytes, write_jsonl, read_image, lock_output
     from .rendering import renderer, render_plate, encode
-    from .rules import make_samples, valid_text, PLATE_TYPES
+    from .rules import make_samples, valid_text
 
     output = Path(settings['output'])
     require(not output.exists() or not any(output.iterdir()), '输出目录非空，请更换 output，避免覆盖已有图片')
     cfg = engine_settings(settings)
     renderer(cfg)  # Check both fonts before reserving the output directory.
     if text is None:
-        samples = make_samples(settings['count'], settings['seed'], settings['plate_type'])
+        samples = make_samples(settings['count'], settings['seed'], settings['plate_type'],
+                               plate_mix=cfg.get('plate_mix'), provinces=cfg.get('provinces') or PROVINCES)
     else:
         kind = settings['plate_type']
         if kind == 'all':
@@ -79,8 +100,8 @@ def run_render(settings, text=None):
         require(kind and valid_text(text, kind), '号码不符合牌型规则')
         samples = [dict(text=text, plate_type=kind)]
     output.mkdir(parents=True, exist_ok=True)
-    with (output / '.run.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    with (output / '.run.lock').open('a+b') as lock:
+        lock_output(lock)
         require(not any(p.name != '.run.lock' for p in output.iterdir()), '输出目录非空，禁止覆盖')
         labels = []
         for index, sample in enumerate(samples, 1):
@@ -88,8 +109,8 @@ def run_render(settings, text=None):
             data = encode(image, settings['format'], settings['jpeg_quality'])
             relative = f"images/{index:06d}.{settings['format']}"
             atomic_bytes(output / relative, data)
-            saved = cv2.imread(str(output / relative))
-            require(saved is not None and saved.shape == image.shape, '生成图片无法解码或尺寸异常')
+            saved = read_image(output / relative)
+            require(saved.shape == image.shape, '生成图片尺寸异常')
             labels.append(dict(image=relative, **sample))
         write_jsonl(output / 'labels.jsonl', labels)
     return {'image_count': len(labels), 'output': str(output)}

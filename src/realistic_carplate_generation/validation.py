@@ -2,12 +2,11 @@
 from collections import Counter
 from pathlib import Path
 
-import cv2
 import numpy as np
 
-from .common import read_json, read_jsonl, write_json, sha256, require, decode_source, source_path, dumps
+from .common import read_json, read_jsonl, write_json, sha256, require, decode_source, read_image
 from .geometry import polygon_mask, validate_quad
-from .rules import summarize, apportion, PLATE_TYPES, WEIGHTS
+from .rules import summarize, apportion, PROVINCES, weights_for
 from .sources import resolved_roots, heldout_hashes, heldout_locations, check_source_separation, separation_status
 
 
@@ -36,8 +35,8 @@ def validate(root, cfg):
         require(audit['source_sha256'] == record['sha256'], '来源身份错误')
         require(audit['audit']['outside_plate_before_encoding_changed_pixels'] == 0, '编码前牌外像素变化')
         require(sha256(root / ann['image']) == audit['output']['sha256'], '写盘图片哈希错误')
-        image = cv2.imread(str(root / ann['image']))
-        require(image is not None and image.shape[:2] == (record['height'], record['width']), '输出尺寸或解码错误')
+        image = read_image(root / ann['image'])
+        require(image.shape[:2] == (record['height'], record['width']), '输出尺寸错误')
         source = decode_source(record, roots) if cfg['format'] == 'png' or record['id'] not in checked_sources else None
         union = np.zeros(image.shape[:2], np.uint8)
         require(len(job['plates']) == len(audit['audit']['plates']), '逐牌审计数量不正确')
@@ -59,16 +58,15 @@ def validate(root, cfg):
         uses[record['id']] += 1
         for crop in audit['crops']:
             require(sha256(root / crop['path']) == crop['sha256'], '裁剪文件哈希错误')
-            img = cv2.imread(str(root / crop['path']))
-            require(img is not None, '裁剪解码失败')
+            img = read_image(root / crop['path'])
             h, w = img.shape[:2]
             require(crop['label']['quad'] == [[w - 1, h - 1], [0, h - 1], [0, 0], [w - 1, 0]], '裁剪四角坐标系错误')
             require(crop['source_image'] == ann['image'] and any(p['quad'] == crop['source_quad'] for p in job['plates']), '裁剪来源映射错误')
             crop_count += 1
-    stats = summarize(samples)
+    stats = summarize(samples, cfg.get('provinces') or PROVINCES)
     require(stats == plan['target_counts'], '实际号码分布与计划不同')
     kind = cfg.get('plate_type', 'all')
-    weights = WEIGHTS if kind == 'all' else tuple(int(k == kind) for k in PLATE_TYPES)
+    weights = weights_for(kind, cfg.get('plate_mix'))
     require(list(stats['plate_type'].values()) == apportion(len(samples), weights), '全局牌型配额错误')
     require(len(samples) == plan['plate_count'], '实际替换车牌数错误')
     if cfg['export_crops']:

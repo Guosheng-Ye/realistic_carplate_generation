@@ -1,6 +1,8 @@
 {
   "schema_version": 1,
   "seed": 20261023,
+  "plate_mix": null,
+  "provinces": null,
   "format": "jpg",
   "jpeg_quality": 96,
   "min_plate_height": 32,
@@ -9,6 +11,8 @@
   "reuse_green": "auto",
   "render_mode": "material",
   "augment": true,
+  "augment_families": null,
+  "augment_count": [0, 3],
   "export_crops": true,
   "plan_time_limit": 30,
   "heldout_registry": null,
